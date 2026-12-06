@@ -2,5 +2,6 @@
   "host": "0.0.0.0",
   "port": 38417,
   "pin": "1234",
-  "allow_shutdown": true
+  "allow_shutdown": true,
+  "enable_terminal": true
 }

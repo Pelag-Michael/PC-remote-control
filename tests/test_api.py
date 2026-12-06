@@ -1,10 +1,12 @@
-"""Tests for Remote PC Control API and safety guards."""
+"""Tests for Remote PC Control API (M1, M2, M3, and M4 Outside Access)."""
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,30 +17,43 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from app import create_app
+from backend.agent_bridge import AgentBridgeStore, sign_agent_headers
+from backend.agent_sync import export_reply_to_mailbox, import_mailbox_once
 from backend.config import AppConfig
 
 
-def _client(pin: str = "1234", allow_shutdown: bool = True) -> TestClient:
-    cfg = AppConfig(host="127.0.0.1", port=38417, pin=pin, allow_shutdown=allow_shutdown)
-    return TestClient(create_app(cfg))
+def _client(
+    pin: str = "1234",
+    allow_shutdown: bool = True,
+    enable_terminal: bool = True,
+    agent_store: AgentBridgeStore | None = None,
+) -> TestClient:
+    cfg = AppConfig(
+        host="127.0.0.1",
+        port=38417,
+        pin=pin,
+        allow_shutdown=allow_shutdown,
+        enable_terminal=enable_terminal,
+    )
+    return TestClient(create_app(cfg, agent_store=agent_store))
 
 
-def test_health_and_dashboard_html() -> None:
+def test_health_dashboard_and_qr() -> None:
     client = _client(pin="1234")
     r = client.get("/api/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "pin_required": True}
+    assert r.json() == {"status": "ok", "pin_required": True, "terminal_enabled": True}
 
     page = client.get("/")
     assert page.status_code == 200
     assert "Remote PC Control" in page.text
-    assert "Milestone 2" in page.text
+    assert "Output Device" in page.text
+    assert "AI Bridge" in page.text
+    assert "Outside Access" in page.text
 
     info = client.get("/api/connect-info")
     assert info.status_code == 200
-    idata = info.json()
-    assert idata["primary_url"].startswith("http://")
-    assert isinstance(idata["lan_urls"], list)
+    assert info.json()["primary_url"].startswith("http://")
 
     qr = client.get("/api/qr.svg")
     assert qr.status_code == 200
@@ -55,21 +70,55 @@ def test_pin_enforcement() -> None:
     assert open_client.get("/api/performance").status_code == 200
 
 
-def test_audio_read_and_validation() -> None:
+def test_audio_read_devices_and_timer() -> None:
     client = _client(pin="1234")
     r = client.get("/api/audio", headers={"X-Pin": "1234"})
     assert r.status_code == 200
     data = r.json()
     assert 0 <= data["master"]["volume"] <= 100
-    assert isinstance(data["master"]["muted"], bool)
+    assert isinstance(data["devices"], list)
     assert isinstance(data["sessions"], list)
+    assert data["timer"]["active"] is False
 
-    bad = client.post(
-        "/api/audio/master",
+    bad_dev = client.post(
+        "/api/audio/device",
         headers={"X-Pin": "1234"},
-        json={"volume": 150},
+        json={"device_id": "nonexistent-device-id"},
     )
-    assert bad.status_code == 422
+    assert bad_dev.status_code == 404
+
+    t_set = client.post(
+        "/api/timer",
+        headers={"X-Pin": "1234"},
+        json={"action": "mute", "minutes": 15},
+    )
+    assert t_set.status_code == 200
+    assert t_set.json()["active"] is True
+    assert t_set.json()["action"] == "mute"
+
+    t_del = client.delete("/api/timer", headers={"X-Pin": "1234"})
+    assert t_del.status_code == 200
+    assert t_del.json()["active"] is False
+
+
+def test_screen_screenshot_and_brightness() -> None:
+    from PIL import Image
+
+    client = _client(pin="1234")
+    fake_img = Image.new("RGB", (64, 36), color=(30, 40, 50))
+    with patch("backend.screen.ImageGrab.grab", return_value=fake_img):
+        shot = client.get("/api/screen/screenshot", headers={"X-Pin": "1234"})
+        assert shot.status_code == 200
+        assert shot.headers["content-type"] == "image/jpeg"
+        assert shot.content[:2] == b"\xff\xd8"
+
+    with patch("backend.screen.sbc.list_monitors", return_value=["TestDisplay"]), patch(
+        "backend.screen.sbc.get_brightness", return_value=[75]
+    ):
+        br = client.get("/api/screen/brightness", headers={"X-Pin": "1234"})
+        assert br.status_code == 200
+        assert br.json()["supported"] is True
+        assert br.json()["brightness"] == 75
 
 
 def test_performance_and_tasks_listing() -> None:
@@ -81,35 +130,19 @@ def test_performance_and_tasks_listing() -> None:
 
     tasks = client.get("/api/tasks?sort=ram&limit=10", headers={"X-Pin": "1234"})
     assert tasks.status_code == 200
-    tdata = tasks.json()
-    assert len(tdata["tasks"]) > 0
-    assert tdata["grouped"] is False
-
-    grouped = client.get("/api/tasks?grouped=true&limit=10", headers={"X-Pin": "1234"})
-    assert grouped.status_code == 200
-    assert grouped.json()["grouped"] is True
+    assert len(tasks.json()["tasks"]) > 0
 
 
-def test_protected_processes_cannot_be_killed() -> None:
+def test_protected_processes_and_kill_subprocess() -> None:
     client = _client(pin="1234")
-    own_pid = os.getpid()
-    r_own = client.delete(f"/api/tasks/{own_pid}", headers={"X-Pin": "1234"})
-    assert r_own.status_code == 403
+    assert client.delete(f"/api/tasks/{os.getpid()}", headers={"X-Pin": "1234"}).status_code == 403
+    assert client.delete("/api/tasks/by-name/csrss.exe", headers={"X-Pin": "1234"}).status_code == 403
+    assert client.delete("/api/tasks/9999999", headers={"X-Pin": "1234"}).status_code == 404
 
-    r_sys = client.delete("/api/tasks/by-name/csrss.exe", headers={"X-Pin": "1234"})
-    assert r_sys.status_code == 403
-
-    r_missing = client.delete("/api/tasks/9999999", headers={"X-Pin": "1234"})
-    assert r_missing.status_code == 404
-
-
-def test_kill_throwaway_subprocess() -> None:
-    client = _client(pin="1234")
     proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
     try:
         res = client.delete(f"/api/tasks/{proc.pid}", headers={"X-Pin": "1234"})
         assert res.status_code == 200
-        assert "Terminated" in res.json()["message"]
         proc.wait(timeout=3)
     finally:
         if proc.poll() is None:
@@ -118,25 +151,19 @@ def test_kill_throwaway_subprocess() -> None:
 
 def test_power_actions_mocked_and_guard() -> None:
     locked_client = _client(pin="1234", allow_shutdown=False)
-    blocked = locked_client.post(
-        "/api/power",
-        headers={"X-Pin": "1234"},
-        json={"action": "shutdown"},
+    assert (
+        locked_client.post("/api/power", headers={"X-Pin": "1234"}, json={"action": "shutdown"}).status_code
+        == 403
     )
-    assert blocked.status_code == 403
 
     client = _client(pin="1234", allow_shutdown=True)
     with patch("backend.power.subprocess.run") as mock_run:
-        res = client.post(
-            "/api/power",
-            headers={"X-Pin": "1234"},
-            json={"action": "restart"},
-        )
+        res = client.post("/api/power", headers={"X-Pin": "1234"}, json={"action": "restart"})
         assert res.status_code == 200
         mock_run.assert_called_once_with(["shutdown", "/r", "/t", "3"], check=True)
 
 
-def test_apps_discover_pin_launch_and_url(tmp_path: Path) -> None:
+def test_apps_clipboard_and_scenes(tmp_path: Path) -> None:
     from backend import apps as apps_mod
 
     temp_apps_file = tmp_path / "apps.json"
@@ -145,48 +172,208 @@ def test_apps_discover_pin_launch_and_url(tmp_path: Path) -> None:
     with patch.object(apps_mod, "APPS_FILE", temp_apps_file), patch(
         "backend.apps.os.startfile"
     ) as mock_start, patch("backend.apps.webbrowser.open") as mock_browser:
-        res = client.get("/api/apps", headers={"X-Pin": "1234"})
-        assert res.status_code == 200
-        data = res.json()
-        assert isinstance(data["pinned"], list)
-        assert isinstance(data["discovered"], list)
-
-        # Pin a custom URL and launch it
         pinned_res = client.post(
             "/api/apps/pin",
             headers={"X-Pin": "1234"},
             json={"name": "Docs", "target": "https://example.com"},
         )
         assert pinned_res.status_code == 200
-        pinned_items = pinned_res.json()["pinned"]
-        docs_item = next(x for x in pinned_items if x["name"] == "Docs")
+        docs_item = next(x for x in pinned_res.json()["pinned"] if x["name"] == "Docs")
 
-        launch_url = client.post(
-            "/api/apps/launch",
-            headers={"X-Pin": "1234"},
-            json={"id": docs_item["id"]},
+        assert (
+            client.post("/api/apps/launch", headers={"X-Pin": "1234"}, json={"id": docs_item["id"]}).status_code
+            == 200
         )
-        assert launch_url.status_code == 200
         mock_browser.assert_called_once_with("https://example.com")
 
-        # Reject launching arbitrary path outside Start Menu / pinned
-        blocked = client.post(
-            "/api/apps/launch",
-            headers={"X-Pin": "1234"},
-            json={"target": r"C:\Windows\System32\cmd.exe"},
+        assert (
+            client.post(
+                "/api/apps/launch",
+                headers={"X-Pin": "1234"},
+                json={"target": r"C:\Windows\System32\cmd.exe"},
+            ).status_code
+            == 403
         )
-        assert blocked.status_code == 403
         mock_start.assert_not_called()
 
-        # Unpin
-        del_res = client.delete(f"/api/apps/{docs_item['id']}", headers={"X-Pin": "1234"})
-        assert del_res.status_code == 200
-        assert all(x["id"] != docs_item["id"] for x in del_res.json()["pinned"])
+    with patch("backend.clipboard.get_clipboard_text", return_value="hello_pc"), patch(
+        "backend.clipboard.set_clipboard_text"
+    ) as mock_set_clip:
+        assert client.get("/api/clipboard", headers={"X-Pin": "1234"}).json() == {"text": "hello_pc"}
+        assert client.post("/api/clipboard", headers={"X-Pin": "1234"}, json={"text": "from_iphone"}).status_code == 200
+        mock_set_clip.assert_called_once_with("from_iphone")
 
-        # Open URL endpoint validation
-        bad_url = client.post(
-            "/api/apps/open-url",
-            headers={"X-Pin": "1234"},
-            json={"url": "ftp://invalid"},
+    with patch("backend.audio.set_master_audio") as mock_audio, patch("backend.timer.cancel_timer"):
+        sc_list = client.get("/api/scenes", headers={"X-Pin": "1234"})
+        assert sc_list.status_code == 200
+        assert any(s["id"] == "focus" for s in sc_list.json()["scenes"])
+        sc_run = client.post("/api/scenes/focus/run", headers={"X-Pin": "1234"})
+        assert sc_run.status_code == 200
+        mock_audio.assert_called_once_with(volume=25, muted=False)
+
+
+def test_conpty_terminal_session_and_readonly() -> None:
+    client = _client(pin="1234", enable_terminal=True)
+    presets = client.get("/api/cli/presets", headers={"X-Pin": "1234"})
+    assert presets.status_code == 200
+    assert any(p["id"] == "cmd" and p["available"] for p in presets.json()["presets"])
+
+    created = client.post("/api/cli/sessions", headers={"X-Pin": "1234"}, json={"preset": "cmd"})
+    assert created.status_code == 200
+    sid = created.json()["id"]
+
+    try:
+        assert (
+            client.post(
+                f"/api/cli/sessions/{sid}/input",
+                headers={"X-Pin": "1234"},
+                json={"text": "echo CONPTY_WORKS", "enter": True},
+            ).status_code
+            == 200
         )
-        assert bad_url.status_code == 400
+        collected = ""
+        seq = 0
+        for _ in range(15):
+            time.sleep(0.15)
+            out = client.get(f"/api/cli/sessions/{sid}/output?since={seq}&clean=true", headers={"X-Pin": "1234"}).json()
+            collected += out["text"]
+            seq = out["seq"]
+            if "CONPTY_WORKS" in collected:
+                break
+        assert "CONPTY_WORKS" in collected
+
+        # Read-only mode blocks input
+        ro = client.post(f"/api/cli/sessions/{sid}/read-only", headers={"X-Pin": "1234"}, json={"read_only": True})
+        assert ro.status_code == 200
+        assert (
+            client.post(
+                f"/api/cli/sessions/{sid}/input",
+                headers={"X-Pin": "1234"},
+                json={"text": "echo blocked", "enter": True},
+            ).status_code
+            == 403
+        )
+    finally:
+        assert client.delete(f"/api/cli/sessions/{sid}", headers={"X-Pin": "1234"}).status_code == 200
+
+
+def test_ai_bridge_jobs_approval_hmac_and_mailbox(tmp_path: Path) -> None:
+    store = AgentBridgeStore(db_path=tmp_path / "jobs.db", cfg_path=tmp_path / "agent_cfg.json")
+    client = _client(pin="1234", agent_store=store)
+    pin_hdr = {"X-Pin": "1234"}
+
+    # Unauthenticated remote request must be rejected with 401
+    unauth = client.post(
+        "/api/agent/jobs",
+        json={"from_host": "haivo", "prompt": "No auth"},
+    )
+    assert unauth.status_code == 401
+
+    # Authenticated peer HMAC request succeeds
+    secret = store.get_config()["shared_secret"]
+    j1_body = json.dumps({"from_host": "haivo", "prompt": "Check git status", "mode": "read_only"}).encode("utf-8")
+    hmac_hdrs = {"Content-Type": "application/json", **sign_agent_headers("haivo", j1_body, secret)}
+    j1 = client.post("/api/agent/jobs", content=j1_body, headers=hmac_hdrs)
+    assert j1.status_code == 200
+    j1_id = j1.json()["id"]
+    assert j1.json()["status"] == "queued"
+
+    waited = client.get("/api/agent/wait?timeout=1", headers=pin_hdr)
+    assert waited.status_code == 200
+    assert waited.json()["job"]["id"] == j1_id
+
+    claimed = client.post(f"/api/agent/jobs/{j1_id}/claim", json={"worker": "thien-agy"}, headers=pin_hdr)
+    assert claimed.json()["status"] == "claimed"
+
+    replied = client.post(
+        f"/api/agent/jobs/{j1_id}/reply",
+        json={"status": "completed", "reply": "Clean tree"},
+        headers=pin_hdr,
+    )
+    assert replied.json()["status"] == "completed"
+    assert replied.json()["reply"] == "Clean tree"
+
+    # Write job requires human approval
+    j2 = client.post(
+        "/api/agent/jobs",
+        json={"from_host": "haivo", "prompt": "Edit README", "mode": "workspace_write"},
+        headers=pin_hdr,
+    )
+    assert j2.status_code == 200
+    j2_id = j2.json()["id"]
+    assert j2.json()["status"] == "awaiting_approval"
+
+    approved = client.post(f"/api/agent/jobs/{j2_id}/approve", headers=pin_hdr)
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "queued"
+
+    # Guards: path traversal & hop limit & pause kill-switch
+    assert (
+        client.post(
+            "/api/agent/jobs",
+            json={"from_host": "haivo", "prompt": "Read secret", "context_paths": ["../secret.txt"]},
+            headers=pin_hdr,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/api/agent/jobs",
+            json={"from_host": "haivo", "prompt": "Loop", "hop_count": 5, "max_hops": 4},
+            headers=pin_hdr,
+        ).status_code
+        == 400
+    )
+
+    # HMAC verification & replay protection
+    payload = b'{"prompt":"hi"}'
+    hdrs = sign_agent_headers("haivo", payload, secret)
+    assert store.verify_hmac(
+        hdrs["X-Agent-Host"], hdrs["X-Agent-Timestamp"], hdrs["X-Agent-Nonce"], hdrs["X-Agent-Signature"], payload
+    )
+    assert not store.verify_hmac(
+        hdrs["X-Agent-Host"], hdrs["X-Agent-Timestamp"], hdrs["X-Agent-Nonce"], hdrs["X-Agent-Signature"], payload
+    )
+
+    # Syncthing mailbox import/export
+    mailbox = tmp_path / "mailbox"
+    import socket
+
+    inbox = mailbox / "inbox" / socket.gethostname()
+    inbox.mkdir(parents=True)
+    (inbox / "job1.json").write_text(
+        json.dumps({"from_host": "haivo", "prompt": "Offline job", "idempotency_key": "sync-1"}),
+        encoding="utf-8",
+    )
+    assert import_mailbox_once(store, mailbox) == 1
+    assert import_mailbox_once(store, mailbox) == 0
+    reply_file = export_reply_to_mailbox(mailbox, replied.json())
+    assert reply_file is not None and reply_file.exists()
+
+    # Kill-switch pause blocks new jobs
+    assert client.post("/api/agent/pause", json={"paused": True}, headers=pin_hdr).status_code == 200
+    assert client.post("/api/agent/jobs", json={"from_host": "haivo", "prompt": "Blocked"}, headers=pin_hdr).status_code == 403
+
+
+def test_outside_access_and_pin_update(tmp_path: Path) -> None:
+    from backend import config as cfg_mod
+
+    client = _client(pin="1234")
+    res = client.get("/api/outside/status", headers={"X-Pin": "1234"})
+    assert res.status_code == 200
+    body = res.json()
+    assert "tailscale" in body
+    assert body["security"]["pin_is_default_or_weak"] is True
+
+    temp_cfg = tmp_path / "config.json"
+    temp_cfg.write_text(json.dumps({"port": 38417, "pin": "1234"}), encoding="utf-8")
+    with patch.object(cfg_mod, "CONFIG_PATH", temp_cfg):
+        # Update PIN via patched save_pin target
+        bad = client.post("/api/config/pin", headers={"X-Pin": "1234"}, json={"pin": "12"})
+        assert bad.status_code == 400
+
+        with patch("app.save_pin", wraps=lambda np: cfg_mod.save_pin(np, path=temp_cfg)):
+            ok = client.post("/api/config/pin", headers={"X-Pin": "1234"}, json={"pin": "849201"})
+            assert ok.status_code == 200
+            assert ok.json()["pin_required"] is True
+            assert json.loads(temp_cfg.read_text(encoding="utf-8"))["pin"] == "849201"

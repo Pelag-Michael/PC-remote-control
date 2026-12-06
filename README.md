@@ -1,22 +1,18 @@
 # Remote PC Control
 
-Minimalist local Wi-Fi Web Dashboard to control a Windows PC from an **iPhone** or another computer on the same network — no VPN or cloud relay required.
+Minimalist Web Dashboard to control a Windows PC from an **iPhone** or another computer over local Wi-Fi — with optional **Outside Access** via Tailscale.
 
-## Features
-- **Audio & Media:** Master Volume slider + quick steps (`-10%`, `-5%`, `+5%`, `+10%`), Mute/Unmute, per-app Windows audio mixer, and Media keys (`Prev`, `Play/Pause`, `Next`).
-- **Quick App Launch:** Auto-discovers installed Windows Start Menu apps, lets you pin favorite tiles, add custom `.exe`/`.lnk`/URLs, and open links directly in the PC browser.
-- **System Telemetry & Task Killer:** Real-time CPU, RAM, Network, Storage, Uptime, optional NVIDIA GPU stats, plus process search/grouping and safe task termination (protected Windows system processes are blocked).
-- **Power & Display:** Display Off, Lock PC, Sleep, Restart, Shutdown (3-second abortable timer), and Cancel Timer.
-- **iPhone Ready:** Built-in LAN URL + offline SVG QR code banner, PIN protection (`config.json`), and Night / Warm Paper minimalist themes.
-- **Roadmap Tab:** Pre-laid Milestone 2–4 placeholders (including the researched [AI-to-AI Bridge](docs/AI_BRIDGE_RESEARCH.md)).
+## Implemented Features
+- **Audio & Media (M1 + M2):** Master Volume slider, Mute/Unmute, per-app Windows audio mixer, Media keys (`Prev`, `Play/Pause`, `Next`), **Output Device Switcher** (Speakers / Headphones), and **Sleep & Media Timer** (`15m` / `30m` / `60m`).
+- **Apps, Scenes & Clipboard (M1 + M3):** Start Menu auto-discovery, pinned quick-launch tiles, Open URL on PC, **One-Tap Scenes** (`Bedtime`, `Focus Mode`, `Media / Chill`, `Leave Desk`), and **Clipboard Sync**.
+- **Live Terminal & AI CLI Console (M3):** Windows ConPTY terminal (`pywinpty`) inside the Web UI for `PowerShell`, `CMD`, `agy`, `claude`, or `codex`, with Read-Only lock and mobile quick-keys.
+- **AI-to-AI Bridge (M3):** Local SQLite job queue (`/api/agent/*`), HMAC-SHA256 peer auth, IoC long-poll (`/api/agent/wait`), human Approve/Reject gate in the UI, Kill Switch, optional `Kellysync 2` mailbox fallback, plus `agent_bridge_cli.py` and `agent_mcp.py`. See [docs/AI_BRIDGE_RESEARCH.md](docs/AI_BRIDGE_RESEARCH.md).
+- **System & Screen (M1 + M2):** Real-time CPU, RAM, Network, Storage, Uptime, NVIDIA GPU stats, Task Killer (with protected system process guard), **Desktop Screenshot Preview**, and **Display Brightness**.
+- **Power & Outside Access (M1 + M4):** Display Off, Lock PC, Sleep, Restart, Shutdown (3s abortable timer), **Tailscale 4G / Outside Access status + QR code**, and in-app PIN hardening.
 
 ## Setup on a Windows PC
-1. Copy `remote-pc-control` to the target PC (safe to place inside a Syncthing folder; Python virtual environments are stored per-machine under `%LOCALAPPDATA%\RemotePCControl` so synced machines never conflict).
+1. Copy `remote-pc-control` to the target PC (safe inside a Syncthing folder; `.venv`, logs, and peer secrets live in `%LOCALAPPDATA%\RemotePCControl`).
 2. Run **`setup.bat`** (auto-detects standard or embeddable Python 3.10+ and installs dependencies).
 3. Right-click **`allow_firewall.bat`** -> **Run as administrator** (allows inbound TCP port `38417`).
-4. Edit **`config.json`** to customize the access PIN (default `1234`, set `""` to disable) or port.
-5. Run **`install_start_menu.bat`** to add **Remote PC Control** to the Windows Start Menu, and optionally **`install_startup.bat`** to start silently on login.
-
-## iPhone Usage
-1. Launch **Remote PC Control** from the PC Start Menu — the browser opens with your LAN link and QR code.
-2. Scan the QR code with the iPhone Camera (on the same Wi-Fi) -> open in Safari -> tap **Share** -> **Add to Home Screen**.
+4. Run **`install_start_menu.bat`** to add **Remote PC Control** to the Windows Start Menu, and optionally **`install_startup.bat`** to start silently on login.
+5. For 4G / outside-home access, run **`setup_outside_access.bat`** (Tailscale) and change the default PIN (`1234`) in the Power tab or `config.json`.

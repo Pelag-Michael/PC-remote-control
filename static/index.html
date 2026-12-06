@@ -10,7 +10,6 @@
   <title>Remote PC Control</title>
   <style>
     :root {
-      /* Chronicle Night (Default) */
       --bg: #1d2324;
       --panel: #252d2e;
       --paper: #2c3536;
@@ -32,7 +31,6 @@
     }
 
     body[data-theme="paper"] {
-      /* Chronicle Warm Paper */
       --bg: #eeeae2;
       --panel: #f8f6f1;
       --paper: #fffdf8;
@@ -50,10 +48,7 @@
       --shadow: 0 6px 18px rgba(60, 53, 36, 0.08);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
@@ -68,897 +63,321 @@
       transition: background 0.2s ease, color 0.2s ease;
     }
 
-    .container {
-      max-width: 540px;
-      margin: 0 auto;
-      padding: 0 14px;
-    }
+    .container { max-width: 560px; margin: 0 auto; padding: 0 14px; }
 
     svg.ico {
-      width: 16px;
-      height: 16px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.65;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-      display: block;
+      width: 16px; height: 16px; stroke: currentColor; fill: none;
+      stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+      flex-shrink: 0; display: block;
     }
+    svg.ico-sm { width: 14px; height: 14px; }
+    svg.ico-lg { width: 18px; height: 18px; }
 
-    svg.ico-sm {
-      width: 14px;
-      height: 14px;
-    }
-
-    svg.ico-lg {
-      width: 18px;
-      height: 18px;
-    }
-
-    /* Compact Header */
+    /* Header */
     .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      margin-bottom: 12px;
-      box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: var(--panel); border: 1px solid var(--line);
+      border-radius: var(--radius); margin-bottom: 12px; box-shadow: var(--shadow);
     }
-
-    .brand-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
+    .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-      flex-shrink: 0;
+      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft); flex-shrink: 0;
     }
-
-    .status-dot.offline {
-      background: var(--danger);
-      box-shadow: 0 0 0 3px var(--danger-soft);
-    }
-
+    .status-dot.offline { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
     .brand-title {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 17px;
-      font-weight: 500;
-      letter-spacing: -0.3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-family: Georgia, "Times New Roman", serif; font-size: 17px; font-weight: 500;
+      letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-
     .brand-sub {
-      font-size: 11px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .chip-btn {
-      border: 1px solid var(--line);
-      background: var(--paper);
-      color: var(--ink);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
+    .chip-btn:hover { background: var(--nav); }
+    .chip-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
-    .chip-btn:hover {
-      background: var(--nav);
-    }
-
-    .chip-btn.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    /* iPhone Connect Banner */
+    /* Connect Card */
     .connect-card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
-      display: none;
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 12px; display: none;
     }
-
-    .connect-card.open {
-      display: block;
-    }
-
-    .connect-grid {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 14px;
-      align-items: center;
-    }
-
+    .connect-card.open { display: block; }
+    .connect-grid { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; }
     .qr-box {
-      background: #f8f6f1;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 6px;
-      width: 108px;
-      height: 108px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
+      background: #f8f6f1; border: 1px solid var(--line); border-radius: 9px;
+      padding: 6px; width: 108px; height: 108px; display: grid; place-items: center; flex-shrink: 0;
     }
-
-    .qr-box img {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
+    .qr-box img { width: 100%; height: 100%; display: block; }
     .url-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 12px;
-      margin: 8px 0 6px;
-      word-break: break-all;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; background: var(--paper); border: 1px solid var(--line);
+      border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px; margin: 8px 0 6px; word-break: break-all;
     }
-
     .eyebrow {
-      font-size: 9px;
-      letter-spacing: 1.8px;
-      text-transform: uppercase;
-      color: var(--accent);
-      font-weight: 600;
-      margin-bottom: 3px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      font-size: 9px; letter-spacing: 1.8px; text-transform: uppercase;
+      color: var(--accent); font-weight: 600; margin-bottom: 3px;
+      display: inline-flex; align-items: center; gap: 5px;
     }
-
-    .muted-note {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
+    .muted-note { font-size: 11px; color: var(--muted); line-height: 1.5; }
 
     /* Panels & Cards */
-    .tab-panel {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .tab-panel.active {
-      display: flex;
-    }
-
+    .tab-panel { display: none; flex-direction: column; gap: 12px; }
+    .tab-panel.active { display: flex; }
     .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 15px;
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 15px;
     }
-
     .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 10px;
     }
-
     .card-title {
-      font-size: 13px;
-      font-weight: 600;
-      margin: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      letter-spacing: -0.1px;
+      font-size: 13px; font-weight: 600; margin: 0;
+      display: inline-flex; align-items: center; gap: 7px; letter-spacing: -0.1px;
     }
-
     .vol-readout {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 36px;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.8px;
-      margin: 0 0 8px;
-      line-height: 1.1;
+      font-family: Georgia, "Times New Roman", serif; font-size: 36px; font-weight: 500;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.8px; margin: 0 0 8px; line-height: 1.1;
     }
+    .vol-readout.muted { color: var(--danger); }
 
-    .vol-readout.muted {
-      color: var(--danger);
-    }
-
-    /* Custom Minimal Range Slider */
+    /* Sliders */
     input[type="range"].slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      border-radius: 99px;
-      background: var(--nav);
-      outline: none;
-      margin: 10px 0 12px;
-      cursor: pointer;
+      -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+      border-radius: 99px; background: var(--nav); outline: none; margin: 10px 0 12px; cursor: pointer;
     }
-
     input[type="range"].slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--ink);
-      border: 2px solid var(--accent);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
-      cursor: pointer;
+      -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
+      border-radius: 50%; background: var(--ink); border: 2px solid var(--accent);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28); cursor: pointer;
     }
-
     input[type="range"].slider::-moz-range-thumb {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--ink);
-      border: 2px solid var(--accent);
-      cursor: pointer;
+      width: 20px; height: 20px; border-radius: 50%; background: var(--ink);
+      border: 2px solid var(--accent); cursor: pointer;
     }
 
-    /* Button Grids */
-    .btn-row-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-    }
-
-    .btn-row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .btn-row-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
+    /* Grids & Buttons */
+    .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .btn-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
     button.btn {
-      min-height: 42px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: var(--paper);
-      color: var(--ink);
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      padding: 8px 11px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+      min-height: 40px; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 500;
+      cursor: pointer; padding: 8px 11px; display: inline-flex; align-items: center;
+      justify-content: center; gap: 6px; transition: background 0.15s ease, transform 0.12s ease;
     }
+    button.btn:hover { background: var(--nav); }
+    button.btn:active { transform: scale(0.98); }
+    button.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    button.btn-primary:hover { filter: brightness(0.94); background: var(--accent); }
+    button.btn-warn { background: var(--warn-soft); border-color: rgba(216, 180, 110, 0.35); color: var(--warn); }
+    button.btn-danger { background: var(--danger-soft); border-color: rgba(212, 122, 108, 0.35); color: var(--danger); }
 
-    button.btn:hover {
-      background: var(--nav);
-    }
-
-    button.btn:active {
-      transform: scale(0.98);
-    }
-
-    button.btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--accent-ink);
-      font-weight: 600;
-    }
-
-    button.btn-primary:hover {
-      filter: brightness(0.94);
-      background: var(--accent);
-    }
-
-    button.btn-warn {
-      background: var(--warn-soft);
-      border-color: rgba(216, 180, 110, 0.35);
-      color: var(--warn);
-    }
-
-    button.btn-danger {
-      background: var(--danger-soft);
-      border-color: rgba(212, 122, 108, 0.35);
-      color: var(--danger);
-    }
-
-    /* Segmented Switch (Chronicle style) */
+    /* Segmented Controls */
     .segmented {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      background: var(--nav);
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 3px;
-      gap: 4px;
+      display: grid; grid-template-columns: repeat(2, 1fr); background: var(--nav);
+      border: 1px solid var(--line); border-radius: 9px; padding: 3px; gap: 4px;
     }
-
+    .segmented.cols-3 { grid-template-columns: repeat(3, 1fr); }
     .segmented button {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 7px 10px;
-      border-radius: 7px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s ease, color 0.15s ease;
+      border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500;
+      padding: 7px 8px; border-radius: 7px; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 5px; transition: background 0.15s ease, color 0.15s ease;
     }
-
     .segmented button.active {
-      background: var(--panel);
-      color: var(--ink);
-      font-weight: 600;
+      background: var(--panel); color: var(--ink); font-weight: 600;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
     }
 
-    /* Audio Sessions */
-    .session-item {
-      padding: 10px 12px;
-      border-radius: 9px;
-      background: var(--paper);
-      border: 1px solid var(--line);
-      margin-bottom: 8px;
-    }
-
-    .session-item:last-child {
-      margin-bottom: 0;
-    }
-
-    .session-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .session-name {
-      font-size: 12px;
-      font-weight: 500;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
+    /* Pills & Lists */
     .pill-btn {
-      padding: 4px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: var(--ink);
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
+      padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-size: 11px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
     }
+    .pill-btn:hover { background: var(--nav); }
+    .pill-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .pill-btn.danger-active { background: var(--danger); border-color: var(--danger); color: #fff; }
 
-    .pill-btn:hover {
-      background: var(--nav);
+    .device-list { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    .session-item {
+      padding: 10px 12px; border-radius: 9px; background: var(--paper);
+      border: 1px solid var(--line); margin-bottom: 8px;
     }
+    .session-item:last-child { margin-bottom: 0; }
+    .session-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .session-name { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .pill-btn.active {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #fff;
-    }
-
-    /* Apps Tab */
-    .app-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
+    /* Apps & Scenes */
+    .app-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .app-tile {
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 10px 11px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-width: 0;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 9px;
+      padding: 10px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;
     }
-
     .app-launch-area {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      min-width: 0;
-      background: none;
-      border: 0;
-      padding: 0;
-      color: var(--ink);
-      cursor: pointer;
-      text-align: left;
-      font-size: 12px;
-      font-weight: 500;
+      display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
+      background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer;
+      text-align: left; font-size: 12px; font-weight: 500;
     }
-
     .app-icon-badge {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
+      width: 28px; height: 28px; border-radius: 7px; background: var(--accent-soft);
+      color: var(--accent); display: grid; place-items: center; flex-shrink: 0;
     }
-
-    .app-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
+    .app-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .icon-x {
-      border: 0;
-      background: none;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 4px;
-      border-radius: 5px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
+      border: 0; background: none; color: var(--muted); cursor: pointer; padding: 4px;
+      border-radius: 5px; display: grid; place-items: center; flex-shrink: 0;
     }
+    .icon-x:hover { color: var(--danger); background: var(--danger-soft); }
 
-    .icon-x:hover {
-      color: var(--danger);
-      background: var(--danger-soft);
+    .scene-card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 9px;
+      padding: 10px 11px; cursor: pointer; text-align: left; color: var(--ink);
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
+    .scene-card:hover { border-color: var(--accent); background: var(--nav); }
+    .scene-title { font-size: 12px; font-weight: 600; }
+    .scene-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
 
-    .discovered-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      max-height: 320px;
-      overflow-y: auto;
-    }
-
+    .discovered-list { display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow-y: auto; }
     .discovered-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
     }
 
-    /* Performance */
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 9px;
+    /* Terminal & AI Bridge */
+    .term-box {
+      background: #14191a; color: #e4e2d7; border: 1px solid var(--line); border-radius: 9px;
+      padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px; line-height: 1.45; height: 250px; overflow-y: auto;
+      white-space: pre-wrap; word-break: break-word; margin-bottom: 9px;
+    }
+    .quick-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+
+    .job-item {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 9px;
+      padding: 10px 12px; margin-bottom: 8px;
+    }
+    .job-item:last-child { margin-bottom: 0; }
+    .job-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .job-prompt { font-size: 12px; font-weight: 500; word-break: break-word; }
+    .job-reply {
+      margin-top: 6px; padding: 7px 9px; border-radius: 7px; background: var(--nav);
+      font-size: 11px; color: var(--ink); white-space: pre-wrap; word-break: break-word;
     }
 
+    /* Performance & Screenshot */
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
     .stat-box {
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 12px;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 9px; padding: 12px;
     }
-
     .stat-label {
-      font-size: 10px;
-      letter-spacing: 1.3px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
+      font-size: 10px; letter-spacing: 1.3px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 4px; display: flex; align-items: center; gap: 5px;
     }
+    .stat-val { font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .progress { height: 5px; background: var(--nav); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .progress > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s ease; }
+    .disk-row { padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .disk-row:last-child { border-bottom: none; padding-bottom: 0; }
 
-    .stat-val {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 24px;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stat-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .progress {
-      height: 5px;
-      background: var(--nav);
-      border-radius: 99px;
-      overflow: hidden;
-      margin-top: 8px;
-    }
-
-    .progress > div {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 99px;
-      transition: width 0.25s ease;
-    }
-
-    .disk-row {
-      padding: 9px 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .disk-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
+    .screen-preview {
+      width: 100%; border-radius: 9px; border: 1px solid var(--line);
+      background: var(--nav); display: block; min-height: 160px; object-fit: contain;
     }
 
     /* Inputs & Tasks */
-    .input-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
+    .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input[type="text"], input[type="url"], input[type="password"], textarea, select {
+      background: var(--paper); border: 1px solid var(--line); color: var(--ink);
+      border-radius: 8px; padding: 9px 11px; font-size: 12px; outline: none;
+      font-family: inherit; transition: border-color 0.15s ease;
     }
-
-    input[type="text"], input[type="url"], input[type="password"], select {
-      background: var(--paper);
-      border: 1px solid var(--line);
-      color: var(--ink);
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 12px;
-      outline: none;
-      transition: border-color 0.15s ease;
-    }
-
-    input[type="text"]:focus, input[type="url"]:focus, input[type="password"]:focus {
-      border-color: var(--accent);
-    }
-
-    .input-row input {
-      flex: 1;
-      min-width: 0;
-    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    .input-row input, .input-row select { min-width: 0; }
+    .input-row input { flex: 1; }
+    textarea { width: 100%; resize: vertical; min-height: 68px; }
 
     .filter-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      font-size: 11px;
-      color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px; font-size: 11px; color: var(--muted);
     }
-
-    .task-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
+    .task-list { display: flex; flex-direction: column; gap: 7px; }
     .task-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 11px;
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 11px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
     }
-
-    .task-meta {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .task-name {
-      font-weight: 500;
-      font-size: 12px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .task-sub {
-      font-size: 11px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      margin-top: 1px;
-    }
-
+    .task-meta { min-width: 0; flex: 1; }
+    .task-name { font-weight: 500; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .task-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 1px; }
     .kill-btn {
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid rgba(212, 122, 108, 0.35);
-      background: var(--danger-soft);
-      color: var(--danger);
-      font-weight: 600;
-      font-size: 11px;
-      cursor: pointer;
-      flex-shrink: 0;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(212, 122, 108, 0.35);
+      background: var(--danger-soft); color: var(--danger); font-weight: 600; font-size: 11px;
+      cursor: pointer; flex-shrink: 0;
     }
-
-    .kill-btn:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-
-    /* Planned Milestone Strips & Roadmap */
-    .future-strip {
-      border: 1px dashed var(--line);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-    }
-
-    .future-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 9px;
-    }
-
-    .future-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .future-btn {
-      border: 1px dashed var(--line);
-      background: transparent;
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 9px 10px;
-      font-size: 11px;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      transition: border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .future-btn:hover {
-      border-color: var(--accent);
-      color: var(--ink);
-    }
+    .kill-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
     .m-tag {
-      font-size: 9px;
-      letter-spacing: 0.8px;
-      padding: 2px 5px;
-      border-radius: 4px;
-      border: 1px solid var(--line);
-      color: var(--muted);
-      flex-shrink: 0;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 9px; letter-spacing: 0.8px; padding: 2px 6px; border-radius: 4px;
+      border: 1px solid var(--line); color: var(--muted); flex-shrink: 0;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; text-transform: uppercase;
     }
+    .m-tag.done { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .m-tag.warn { border-color: rgba(216, 180, 110, 0.5); color: var(--warn); background: var(--warn-soft); }
+    .m-tag.danger { border-color: rgba(212, 122, 108, 0.5); color: var(--danger); background: var(--danger-soft); }
 
-    .m-tag.done {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .ms-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      margin-top: 10px;
-    }
-
-    .ms-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 11px;
-      border-radius: 8px;
-      background: var(--paper);
-      border: 1px solid var(--line);
-      cursor: pointer;
-      text-align: left;
-      color: var(--ink);
-      width: 100%;
-    }
-
-    .ms-item.planned {
-      border-style: dashed;
-      background: transparent;
-      color: var(--muted);
-    }
-
-    .ms-item.planned:hover {
-      border-color: var(--accent);
-      color: var(--ink);
-    }
-
-    .ms-item-title {
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .ms-item-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 1px;
-    }
-
-    /* Bottom Navigation */
+    /* Bottom Nav */
     nav.bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: var(--nav);
-      border-top: 1px solid var(--line);
-      padding: 7px 8px calc(7px + var(--safe-bottom));
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      z-index: 50;
+      position: fixed; left: 0; right: 0; bottom: 0; background: var(--nav);
+      border-top: 1px solid var(--line); padding: 7px 8px calc(7px + var(--safe-bottom));
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; z-index: 50;
     }
-
     .nav-btn {
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      padding: 6px 2px;
-      border-radius: 9px;
-      font-size: 10px;
-      font-weight: 500;
-      cursor: pointer;
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 6px 2px; border-radius: 9px; font-size: 10px; font-weight: 500; cursor: pointer;
     }
-
-    .nav-btn.active {
-      color: var(--ink);
-      background: var(--panel);
-      border-color: var(--line);
-      font-weight: 600;
-    }
-
-    .nav-btn.active svg.ico {
-      color: var(--accent);
-    }
+    .nav-btn.active { color: var(--ink); background: var(--panel); border-color: var(--line); font-weight: 600; }
+    .nav-btn.active svg.ico { color: var(--accent); }
 
     /* Modals & Toast */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 18, 18, 0.72);
-      backdrop-filter: blur(5px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 100;
+      position: fixed; inset: 0; background: rgba(15, 18, 18, 0.72); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
     }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
+    .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%;
-      max-width: 360px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 18px;
-      box-shadow: var(--shadow);
+      width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--line);
+      border-radius: 12px; padding: 18px; box-shadow: var(--shadow);
     }
-
-    .modal h3 {
-      margin: 0 0 6px;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 19px;
-      font-weight: 500;
-    }
-
-    .modal p {
-      margin: 0 0 12px;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.5;
-    }
+    .modal h3 { margin: 0 0 6px; font-family: Georgia, "Times New Roman", serif; font-size: 19px; font-weight: 500; }
+    .modal p { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 
     .toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(82px + var(--safe-bottom));
-      transform: translateX(-50%) translateY(16px);
-      background: var(--ink);
-      color: var(--panel);
-      padding: 9px 15px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 500;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.18s ease;
-      z-index: 120;
-      max-width: 90vw;
-      text-align: center;
-      box-shadow: var(--shadow);
+      position: fixed; left: 50%; bottom: calc(82px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(16px); background: var(--ink); color: var(--panel);
+      padding: 9px 15px; border-radius: 8px; font-size: 12px; font-weight: 500;
+      opacity: 0; pointer-events: none; transition: all 0.18s ease; z-index: 120;
+      max-width: 90vw; text-align: center; box-shadow: var(--shadow);
     }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .empty-text {
-      color: var(--muted);
-      font-size: 12px;
-      text-align: center;
-      padding: 12px 0;
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .empty-text { color: var(--muted); font-size: 12px; text-align: center; padding: 12px 0; }
 
     @media (max-width: 420px) {
-      .connect-grid, .app-grid, .future-grid {
-        grid-template-columns: 1fr;
-      }
-      .qr-box {
-        margin: 0 auto;
-      }
+      .connect-grid, .app-grid { grid-template-columns: 1fr; }
+      .qr-box { margin: 0 auto; }
     }
   </style>
 </head>
@@ -997,20 +416,18 @@
           <div class="muted-note">Scan QR with iPhone Camera or open in Safari, then tap <b>Share → Add to Home Screen</b>.</div>
           <div class="url-pill">
             <span id="iphoneUrlText">http://...</span>
-            <button class="pill-btn" onclick="copyIphoneUrl()">
+            <button class="pill-btn" onclick="copyText(currentIphoneUrl, 'Copied LAN URL')">
               <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>Copy</span>
             </button>
           </div>
           <div id="mdnsHint" class="muted-note"></div>
         </div>
-        <div class="qr-box">
-          <img id="qrImg" src="/api/qr.svg" alt="QR Code" />
-        </div>
+        <div class="qr-box"><img id="qrImg" src="/api/qr.svg" alt="QR Code" /></div>
       </div>
     </section>
 
-    <!-- TAB 1: AUDIO -->
+    <!-- TAB 1: AUDIO (M1 + M2 Output Switch & Sleep Timer) -->
     <section id="tab-audio" class="tab-panel active">
       <div class="card">
         <div class="card-head">
@@ -1018,10 +435,7 @@
             <div class="eyebrow">Audio</div>
             <h2 class="card-title">Master Volume</h2>
           </div>
-          <button id="masterMuteBtn" class="pill-btn" onclick="toggleMasterMute()">
-            <svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-            <span id="masterMuteText">Mute</span>
-          </button>
+          <button id="masterMuteBtn" class="pill-btn" onclick="toggleMasterMute()">Mute</button>
         </div>
         <div id="masterVolText" class="vol-readout">--%</div>
         <input id="masterSlider" class="slider" type="range" min="0" max="100" value="50" />
@@ -1036,11 +450,25 @@
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">
-            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
-            Media Playback
+            <svg class="ico" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+            Output Device
           </h2>
+          <button class="pill-btn" onclick="loadAudio()">Refresh</button>
         </div>
-        <div class="btn-row-3">
+        <div id="outputDevicesList" class="device-list">
+          <span class="muted-note">Loading output devices...</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            Media &amp; Sleep Timer
+          </h2>
+          <span id="timerBadge" class="m-tag" style="display:none;">--</span>
+        </div>
+        <div class="btn-row-3" style="margin-bottom:10px;">
           <button class="btn" onclick="sendMedia('prev')">
             <svg class="ico" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
             <span>Prev</span>
@@ -1054,6 +482,18 @@
             <svg class="ico" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
           </button>
         </div>
+        <div class="input-row" style="margin-bottom:0;">
+          <select id="timerAction">
+            <option value="mute">Mute Audio</option>
+            <option value="pause">Pause Media</option>
+            <option value="screen_off">Display Off</option>
+            <option value="sleep">Sleep PC</option>
+          </select>
+          <button class="pill-btn" onclick="setSleepTimer(15)">15m</button>
+          <button class="pill-btn" onclick="setSleepTimer(30)">30m</button>
+          <button class="pill-btn" onclick="setSleepTimer(60)">60m</button>
+          <button id="cancelTimerBtn" class="pill-btn" style="display:none;" onclick="cancelSleepTimer()">Cancel</button>
+        </div>
       </div>
 
       <div class="card">
@@ -1062,28 +502,12 @@
             <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
             App Mixer
           </h2>
-          <button class="pill-btn" onclick="loadAudio()">Refresh</button>
         </div>
         <div id="sessionsList" class="empty-text">Loading active audio sessions...</div>
       </div>
-
-      <div class="future-strip">
-        <div class="future-head">
-          <span class="eyebrow" style="margin:0;">Planned · Audio Pro</span>
-          <span class="m-tag">M2</span>
-        </div>
-        <div class="future-grid">
-          <button class="future-btn" onclick="planned('Milestone 2', 'Switch default playback between Speakers and Headphones')">
-            <span>Switch Output</span><span class="m-tag">M2</span>
-          </button>
-          <button class="future-btn" onclick="planned('Milestone 2', 'Auto-mute or pause audio after 15–60 minutes')">
-            <span>Sleep Timer</span><span class="m-tag">M2</span>
-          </button>
-        </div>
-      </div>
     </section>
 
-    <!-- TAB 2: APPS -->
+    <!-- TAB 2: APPS, SCENES & CLIPBOARD (M1 + M3) -->
     <section id="tab-apps" class="tab-panel">
       <div class="card">
         <div class="card-head">
@@ -1104,6 +528,33 @@
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">
+            <svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            One-Tap Scenes
+          </h2>
+        </div>
+        <div id="scenesGrid" class="app-grid">
+          <div class="empty-text">Loading scenes...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+            Clipboard Sync
+          </h2>
+          <button class="pill-btn" onclick="pullClipboard()">Read PC</button>
+        </div>
+        <textarea id="clipboardInput" placeholder="Paste text to push to PC clipboard, or tap Read PC..."></textarea>
+        <div class="btn-row-2" style="margin-top:8px;">
+          <button class="btn" onclick="copyFromBox()">Copy Here</button>
+          <button class="btn btn-primary" onclick="pushClipboard()">Push to PC</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">
             <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             Open URL on PC
           </h2>
@@ -1116,14 +567,11 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">
-            <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-            Start Menu Apps
-          </h2>
+          <h2 class="card-title">Start Menu Apps</h2>
           <button class="pill-btn" onclick="loadApps()">Scan</button>
         </div>
         <div class="input-row">
-          <input id="appSearch" type="text" placeholder="Search installed apps (Chrome, Spotify, Steam...)" oninput="debouncedLoadApps()" />
+          <input id="appSearch" type="text" placeholder="Search installed apps..." oninput="debouncedLoadApps()" />
         </div>
         <div id="discoveredAppsList" class="discovered-list">
           <div class="empty-text">Scanning Windows Start Menu...</div>
@@ -1131,53 +579,126 @@
       </div>
     </section>
 
-    <!-- TAB 3: SYSTEM (PERFORMANCE + TASKS) -->
-    <section id="tab-system" class="tab-panel">
+    <!-- TAB 3: CLI & AI BRIDGE (M3) -->
+    <section id="tab-cli" class="tab-panel">
       <div class="segmented">
-        <button id="segPerf" class="active" onclick="switchSystemView('perf')">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          <span>Performance</span>
+        <button id="segTerm" class="active" onclick="switchCliView('term')">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Terminal</span>
         </button>
-        <button id="segTasks" onclick="switchSystemView('tasks')">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-          <span>Processes</span>
+        <button id="segBridge" onclick="switchCliView('bridge')">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>AI Bridge</span>
         </button>
       </div>
 
-      <!-- SYSTEM VIEW: PERFORMANCE -->
+      <!-- CLI VIEW: LIVE TERMINAL -->
+      <div id="cliViewTerm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">ConPTY Console</div>
+              <h2 class="card-title">Live Terminal &amp; AI CLI</h2>
+            </div>
+            <button id="termRoBtn" class="pill-btn" style="display:none;" onclick="toggleTermReadOnly()">Read-Only</button>
+          </div>
+          <div class="input-row">
+            <select id="cliPresetSelect" style="flex:1;"></select>
+            <button class="btn btn-primary" onclick="startCliSession()">New Session</button>
+          </div>
+          <div id="cliSessionTabs" class="device-list" style="margin-bottom:10px;"></div>
+          <pre id="termOutput" class="term-box">Start or select a terminal session above.</pre>
+          <div class="quick-keys">
+            <button class="pill-btn" onclick="sendTermKey('enter')">Enter</button>
+            <button class="pill-btn" onclick="sendTermText('y', true)">y + Enter</button>
+            <button class="pill-btn" onclick="sendTermKey('ctrl_c')">Ctrl+C</button>
+            <button class="pill-btn" onclick="sendTermKey('tab')">Tab</button>
+            <button class="pill-btn" onclick="sendTermKey('up')">↑</button>
+            <button class="pill-btn" onclick="sendTermKey('down')">↓</button>
+            <button class="pill-btn" onclick="closeActiveCliSession()" style="margin-left:auto; color:var(--danger);">Close</button>
+          </div>
+          <div class="input-row" style="margin-bottom:0;">
+            <input id="termInput" type="text" placeholder="Type command or AI prompt..." onkeydown="if(event.key==='Enter'){sendTermPrompt();}" />
+            <button class="btn btn-primary" onclick="sendTermPrompt()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLI VIEW: AI-TO-AI BRIDGE -->
+      <div id="cliViewBridge" style="display:none; flex-direction:column; gap:12px;">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">AI-to-AI Bridge</div>
+              <h2 class="card-title">Peer Relay &amp; Kill Switch</h2>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="pill-btn" onclick="openPairModal()">Pair Peer</button>
+              <button id="bridgePauseBtn" class="pill-btn" onclick="toggleBridgePause()">Active</button>
+            </div>
+          </div>
+          <div class="input-row">
+            <select id="bridgePeerSelect" style="flex:1;"></select>
+            <select id="bridgeModeSelect">
+              <option value="read_only">read_only</option>
+              <option value="workspace_write">workspace_write</option>
+            </select>
+          </div>
+          <textarea id="bridgePromptInput" placeholder="Send a task or query to the peer PC's AI agent..."></textarea>
+          <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+            <button class="btn btn-primary" onclick="sendBridgePrompt()">Send to Peer AI</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Job Inbox &amp; Approvals</h2>
+            <button class="pill-btn" onclick="loadBridge()">Refresh</button>
+          </div>
+          <div id="bridgeJobsList" class="empty-text">No agent jobs yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SYSTEM (PERF + TASKS + SCREEN/BRIGHTNESS) -->
+    <section id="tab-system" class="tab-panel">
+      <div class="segmented cols-3">
+        <button id="segPerf" class="active" onclick="switchSystemView('perf')">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Perf</span>
+        </button>
+        <button id="segTasks" onclick="switchSystemView('tasks')">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Tasks</span>
+        </button>
+        <button id="segScreen" onclick="switchSystemView('screen')">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Screen</span>
+        </button>
+      </div>
+
+      <!-- PERF -->
       <div id="sysViewPerf" style="display:flex; flex-direction:column; gap:12px;">
         <div class="stat-grid">
           <div class="stat-box">
-            <div class="stat-label">
-              <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
-              CPU
-            </div>
+            <div class="stat-label">CPU</div>
             <div id="cpuVal" class="stat-val">--%</div>
             <div id="cpuSub" class="stat-sub">-- cores</div>
             <div class="progress"><div id="cpuBar" style="width:0%"></div></div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">
-              <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M8 11V9M16 11V9M12 11V9M2 15h20M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>
-              Memory
-            </div>
+            <div class="stat-label">Memory</div>
             <div id="ramVal" class="stat-val">--%</div>
             <div id="ramSub" class="stat-sub">-- / -- GB</div>
             <div class="progress"><div id="ramBar" style="width:0%"></div></div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">
-              <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-              Network
-            </div>
+            <div class="stat-label">Network</div>
             <div id="netVal" class="stat-val" style="font-size:16px;">↓ 0 KB/s</div>
             <div id="netSub" class="stat-sub">↑ 0 KB/s</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">
-              <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              Uptime
-            </div>
+            <div class="stat-label">Uptime</div>
             <div id="uptimeVal" class="stat-val" style="font-size:18px;">--</div>
             <div id="ipSub" class="stat-sub">--</div>
           </div>
@@ -1194,35 +715,15 @@
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">
-              <svg class="ico" viewBox="0 0 24 24"><line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/></svg>
-              Storage
-            </h2>
-          </div>
+          <div class="card-head"><h2 class="card-title">Storage</h2></div>
           <div id="disksList" class="empty-text">Loading drives...</div>
-        </div>
-
-        <div class="future-strip">
-          <div class="future-head">
-            <span class="eyebrow" style="margin:0;">Planned · Monitoring</span>
-            <span class="m-tag">M2</span>
-          </div>
-          <div class="future-grid">
-            <button class="future-btn" onclick="planned('Milestone 2', 'Capture live PC screenshot preview on iPhone')">
-              <span>Screenshot Preview</span><span class="m-tag">M2</span>
-            </button>
-            <button class="future-btn" onclick="planned('Milestone 2', 'Adjust monitor brightness via DDC/CI or WMI')">
-              <span>Display Brightness</span><span class="m-tag">M2</span>
-            </button>
-          </div>
         </div>
       </div>
 
-      <!-- SYSTEM VIEW: TASKS -->
+      <!-- TASKS -->
       <div id="sysViewTasks" class="card" style="display:none;">
         <div class="input-row">
-          <input id="taskSearch" type="text" placeholder="Filter process (chrome, discord, python...)" oninput="debouncedLoadTasks()" />
+          <input id="taskSearch" type="text" placeholder="Filter process..." oninput="debouncedLoadTasks()" />
           <select id="taskSort" onchange="loadTasks()">
             <option value="ram">RAM</option>
             <option value="cpu">CPU</option>
@@ -1240,15 +741,41 @@
           <div class="empty-text">Loading running processes...</div>
         </div>
       </div>
+
+      <!-- SCREEN & BRIGHTNESS (M2) -->
+      <div id="sysViewScreen" style="display:none; flex-direction:column; gap:12px;">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">Display Brightness</div>
+              <h2 class="card-title">Monitor Level</h2>
+            </div>
+            <span id="brightVal" class="m-tag">--%</span>
+          </div>
+          <input id="brightSlider" class="slider" type="range" min="0" max="100" value="80" />
+          <div id="brightNote" class="muted-note"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="eyebrow">Remote Preview</div>
+              <h2 class="card-title">Desktop Screenshot</h2>
+            </div>
+            <button class="btn btn-primary" style="min-height:32px; padding:5px 12px;" onclick="captureScreenshot()">Capture</button>
+          </div>
+          <img id="screenshotImg" class="screen-preview" alt="Tap Capture to preview PC screen" />
+        </div>
+      </div>
     </section>
 
-    <!-- TAB 4: POWER -->
+    <!-- TAB 5: POWER & OUTSIDE ACCESS (M1 + M4 OUTSIDE ACCESS ONLY) -->
     <section id="tab-power" class="tab-panel">
       <div class="card">
         <div class="card-head">
           <div>
-            <div class="eyebrow">Display & Security</div>
-            <h2 class="card-title">Screen & Lock</h2>
+            <div class="eyebrow">Display &amp; Security</div>
+            <h2 class="card-title">Screen &amp; Lock</h2>
           </div>
         </div>
         <div class="btn-row-2">
@@ -1267,7 +794,7 @@
         <div class="card-head">
           <div>
             <div class="eyebrow">Power State</div>
-            <h2 class="card-title">Session & Hardware</h2>
+            <h2 class="card-title">Session &amp; Hardware</h2>
           </div>
         </div>
         <div class="btn-row-2" style="margin-bottom:8px;">
@@ -1292,151 +819,35 @@
         </div>
       </div>
 
-      <div class="future-strip">
-        <div class="future-head">
-          <span class="eyebrow" style="margin:0;">Planned · Routines & Wake</span>
-          <span class="m-tag">M3 – M4</span>
-        </div>
-        <div class="future-grid">
-          <button class="future-btn" onclick="planned('Milestone 3', 'One-tap routine: Mute audio + Display off + Sleep timer')">
-            <span>Bedtime Routine</span><span class="m-tag">M3</span>
-          </button>
-          <button class="future-btn" onclick="planned('Milestone 4', 'Power on from full shutdown via Smart Plug or WoL')">
-            <span>Remote Power On</span><span class="m-tag">M4</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card muted-note">
-        <b>Wi-Fi Note:</b> Once a Windows Wi-Fi PC is fully <b>Shut Down</b>, the server stops and most Wi-Fi adapters cannot wake via Wake-on-LAN. Use <b>Sleep / Display Off</b> to keep it reachable, or pair a Smart Plug with BIOS <i>Restore on AC Power Loss</i> (Milestone 4).
-      </div>
-    </section>
-
-    <!-- TAB 5: ROADMAP -->
-    <section id="tab-roadmap" class="tab-panel">
+      <!-- M4: OUTSIDE ACCESS ONLY -->
       <div class="card">
-        <div class="eyebrow">Milestone 1 · Active</div>
-        <h2 class="card-title">Core Local Wi-Fi Control</h2>
-        <div class="ms-list">
-          <button class="ms-item" onclick="switchTab('audio')">
-            <div>
-              <div class="ms-item-title">Master Volume, App Mixer & Media Keys</div>
-              <div class="ms-item-sub">Real-time Core Audio sync and per-app sliders</div>
-            </div>
-            <span class="m-tag done">DONE</span>
-          </button>
-          <button class="ms-item" onclick="switchTab('apps')">
-            <div>
-              <div class="ms-item-title">Auto App Launcher & Open URL</div>
-              <div class="ms-item-sub">Start Menu auto-discovery, pinned tiles & browser links</div>
-            </div>
-            <span class="m-tag done">DONE</span>
-          </button>
-          <button class="ms-item" onclick="switchTab('system')">
-            <div>
-              <div class="ms-item-title">Performance Telemetry & Task Killer</div>
-              <div class="ms-item-sub">CPU, RAM, GPU, Disk, Network & protected process guard</div>
-            </div>
-            <span class="m-tag done">DONE</span>
-          </button>
-          <button class="ms-item" onclick="switchTab('power')">
-            <div>
-              <div class="ms-item-title">Power, Sleep, Lock & Display Off</div>
-              <div class="ms-item-sub">Confirmed restart/shutdown with 3s abort timer</div>
-            </div>
-            <span class="m-tag done">DONE</span>
-          </button>
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Milestone 4 · Outside Access</div>
+            <h2 class="card-title">4G / Remote Mesh (Tailscale)</h2>
+          </div>
+          <span id="outsideBadge" class="m-tag">Checking...</span>
+        </div>
+        <div id="outsideBody" class="muted-note">Checking Tailscale &amp; PIN security...</div>
+        <div id="outsideUrlWrap" style="display:none; margin-top:10px;">
+          <div class="url-pill">
+            <span id="outsideUrlText">http://...</span>
+            <button class="pill-btn" onclick="copyText(currentOutsideUrl, 'Copied Tailscale URL')">Copy</button>
+          </div>
+          <div style="display:flex; justify-content:center; margin-top:8px;">
+            <div class="qr-box"><img id="outsideQrImg" alt="Outside QR" /></div>
+          </div>
         </div>
       </div>
 
       <div class="card">
-        <div class="eyebrow">Milestone 2 · Audio & Screen Pro</div>
-        <h2 class="card-title">Daily Quality-of-Life</h2>
-        <div class="ms-list">
-          <button class="ms-item planned" onclick="planned('Milestone 2', 'Switch default playback device between Speakers and Headphones')">
-            <div>
-              <div class="ms-item-title">Audio Output Switcher</div>
-              <div class="ms-item-sub">Toggle default speakers vs headphones in one tap</div>
-            </div>
-            <span class="m-tag">M2</span>
-          </button>
-          <button class="ms-item planned" onclick="planned('Milestone 2', 'Countdown timer to mute audio or sleep PC')">
-            <div>
-              <div class="ms-item-title">Sleep & Media Timer</div>
-              <div class="ms-item-sub">Auto-mute or sleep after 15 / 30 / 60 minutes</div>
-            </div>
-            <span class="m-tag">M2</span>
-          </button>
-          <button class="ms-item planned" onclick="planned('Milestone 2', 'Capture live PC screenshot preview on iPhone')">
-            <div>
-              <div class="ms-item-title">Remote Screenshot Preview</div>
-              <div class="ms-item-sub">Check what is currently displayed on screen</div>
-            </div>
-            <span class="m-tag">M2</span>
-          </button>
-          <button class="ms-item planned" onclick="planned('Milestone 2', 'Control monitor brightness from iPhone')">
-            <div>
-              <div class="ms-item-title">Display Brightness Control</div>
-              <div class="ms-item-sub">WMI / DDC-CI brightness slider</div>
-            </div>
-            <span class="m-tag">M2</span>
-          </button>
+        <div class="card-head">
+          <h2 class="card-title">Security Hardening (PIN)</h2>
+          <span id="pinStrengthTag" class="m-tag">--</span>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="eyebrow">Milestone 3 · AI Bridge & Syncthing</div>
-        <h2 class="card-title">Cross-PC Agent & Automation</h2>
-        <div class="ms-list">
-          <button class="ms-item planned" onclick="planned('Milestone 3', 'AI-to-AI structured JSON relay (/api/agent/*) between haivo and thien + Kellysync 2 mailbox')">
-            <div>
-              <div class="ms-item-title">AI-to-AI Bridge (haivo ↔ thien)</div>
-              <div class="ms-item-sub">Structured JSON task/reply API + Syncthing offline queue</div>
-            </div>
-            <span class="m-tag">M3</span>
-          </button>
-          <button class="ms-item planned" onclick="planned('Milestone 3', 'Live ConPTY terminal tab in Web UI to run commands or chat with agy/claude/codex from iPhone')">
-            <div>
-              <div class="ms-item-title">Live Terminal &amp; AI CLI Console</div>
-              <div class="ms-item-sub">Run PowerShell or chat with AI CLI directly from iPhone</div>
-            </div>
-            <span class="m-tag">M3</span>
-          </button>
-          <button class="ms-item planned" onclick="planned('Milestone 3', 'Two-way clipboard sync between iPhone and PC')">
-            <div>
-              <div class="ms-item-title">Clipboard Sync</div>
-              <div class="ms-item-sub">Push text/snippets directly to PC clipboard</div>
-            </div>
-            <span class="m-tag">M3</span>
-          </button>
-          <button class="ms-item planned" onclick="planned('Milestone 3', 'One-tap scenes like Bedtime or Focus Mode')">
-            <div>
-              <div class="ms-item-title">One-Tap Scenes & Routines</div>
-              <div class="ms-item-sub">Combine volume, display, and app launches</div>
-            </div>
-            <span class="m-tag">M3</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="eyebrow">Milestone 4 · Anywhere & Power On</div>
-        <h2 class="card-title">Remote Expansion</h2>
-        <div class="ms-list">
-          <button class="ms-item planned" onclick="planned('Milestone 4', 'Smart Plug + BIOS AC Power Loss or Wake-on-LAN')">
-            <div>
-              <div class="ms-item-title">Power On from Full Shutdown</div>
-              <div class="ms-item-sub">Smart Plug integration or LAN Wake-on-LAN relay</div>
-            </div>
-            <span class="m-tag">M4</span>
-          </button>
-          <button class="ms-item planned" onclick="planned('Milestone 4', 'Enable Tailscale when outside home Wi-Fi')">
-            <div>
-              <div class="ms-item-title">4G / Outside-Home Access</div>
-              <div class="ms-item-sub">Optional Tailscale private mesh later</div>
-            </div>
-            <span class="m-tag">M4</span>
-          </button>
+        <div class="input-row" style="margin-bottom:0;">
+          <input id="newPinInput" type="password" inputmode="numeric" placeholder="New strong PIN (min 4 chars)..." />
+          <button class="btn btn-primary" onclick="updateServerPin()">Update PIN</button>
         </div>
       </div>
     </section>
@@ -1452,6 +863,10 @@
       <svg class="ico ico-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
       <span>Apps</span>
     </button>
+    <button class="nav-btn" data-tab="cli" onclick="switchTab('cli')">
+      <svg class="ico ico-lg" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      <span>CLI</span>
+    </button>
     <button class="nav-btn" data-tab="system" onclick="switchTab('system')">
       <svg class="ico ico-lg" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       <span>System</span>
@@ -1460,20 +875,16 @@
       <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
       <span>Power</span>
     </button>
-    <button class="nav-btn" data-tab="roadmap" onclick="switchTab('roadmap')">
-      <svg class="ico ico-lg" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-      <span>Plan</span>
-    </button>
   </nav>
 
   <!-- PIN MODAL -->
   <div id="pinModal" class="modal-backdrop">
     <div class="modal">
       <h3>Access PIN</h3>
-      <p>Enter the PIN configured in <code>config.json</code> (default: <code>1234</code>). It will be saved on this device.</p>
+      <p>Enter the PIN configured in <code>config.json</code> (default: <code>1234</code>). Saved locally on this device.</p>
       <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN..." style="width:100%; margin-bottom:12px;" />
       <div class="btn-row-2">
-        <button class="btn" onclick="closePinModal()">Close</button>
+        <button class="btn" onclick="closeModal('pinModal')">Close</button>
         <button class="btn btn-primary" onclick="savePin()">Save PIN</button>
       </div>
     </div>
@@ -1485,10 +896,24 @@
       <h3>Pin Custom App</h3>
       <p>Add an application path (<code>.exe</code> / <code>.lnk</code>) on this PC or an <code>https://</code> URL.</p>
       <input id="customAppName" type="text" placeholder="Display name (e.g. Spotify)" style="width:100%; margin-bottom:8px;" />
-      <input id="customAppTarget" type="text" placeholder="Path or URL (e.g. C:\...\app.exe or https://...)" style="width:100%; margin-bottom:12px;" />
+      <input id="customAppTarget" type="text" placeholder="Path or URL" style="width:100%; margin-bottom:12px;" />
       <div class="btn-row-2">
-        <button class="btn" onclick="closeAddAppModal()">Cancel</button>
+        <button class="btn" onclick="closeModal('addAppModal')">Cancel</button>
         <button class="btn btn-primary" onclick="saveCustomApp()">Pin App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAIR PEER MODAL -->
+  <div id="pairModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Pair Peer PC</h3>
+      <p>Register the peer PC's hostname and URL (ensure both PCs share the same <code>shared_secret</code> in <code>agent_config.json</code>).</p>
+      <input id="pairName" type="text" placeholder="Peer name (e.g. thien)" style="width:100%; margin-bottom:8px;" />
+      <input id="pairUrl" type="url" placeholder="http://192.168.0.20:38417" style="width:100%; margin-bottom:12px;" />
+      <div class="btn-row-2">
+        <button class="btn" onclick="closeModal('pairModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="savePairPeer()">Save Peer</button>
       </div>
     </div>
   </div>
@@ -1509,14 +934,20 @@
 
   <script>
     let currentTab = 'audio';
+    let cliView = 'term';
     let systemView = 'perf';
     let pin = localStorage.getItem('rpc_pin') || '';
     let theme = localStorage.getItem('rpc_theme') || 'night';
     let sliderDragging = false;
+    let brightDragging = false;
     let taskDebounce = null;
     let appDebounce = null;
     let pendingConfirmFn = null;
     let currentIphoneUrl = '';
+    let currentOutsideUrl = '';
+    let activeCliId = null;
+    let activeCliSeq = 0;
+    let lastScreenshotUrl = null;
 
     const ICON_VOL_ON = '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
     const ICON_VOL_OFF = '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
@@ -1542,10 +973,7 @@
       }
       localStorage.setItem('rpc_theme', theme);
     }
-
-    function toggleTheme() {
-      applyTheme(theme === 'night' ? 'paper' : 'night');
-    }
+    function toggleTheme() { applyTheme(theme === 'night' ? 'paper' : 'night'); }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -1555,23 +983,16 @@
       el._t = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
-    function planned(milestone, detail) {
-      showToast(`${milestone} (upcoming): ${detail}`);
-    }
-
     async function api(path, options = {}) {
       const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
       if (pin) headers['X-Pin'] = pin;
-
       const res = await fetch(path, Object.assign({}, options, { headers }));
       if (res.status === 401) {
         openPinModal();
         throw new Error('Invalid or missing PIN');
       }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.detail || `Error ${res.status}`);
-      }
+      if (!res.ok) throw new Error(data.detail || `Error ${res.status}`);
       setOnline(true);
       return data;
     }
@@ -1602,23 +1023,26 @@
       } catch {}
     }
 
-    async function copyIphoneUrl() {
-      if (!currentIphoneUrl) return;
-      try {
-        await navigator.clipboard.writeText(currentIphoneUrl);
-        showToast(`Copied: ${currentIphoneUrl}`);
-      } catch {
-        showToast(currentIphoneUrl);
-      }
+    async function copyText(val, okMsg = 'Copied') {
+      if (!val) return;
+      try { await navigator.clipboard.writeText(val); showToast(`${okMsg}: ${val}`); }
+      catch { showToast(val); }
     }
 
     function switchTab(tab) {
       currentTab = tab;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.getElementById(`tab-${tab}`).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.tab === tab);
-      });
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      refreshCurrentTab();
+    }
+
+    function switchCliView(view) {
+      cliView = view;
+      document.getElementById('segTerm').classList.toggle('active', view === 'term');
+      document.getElementById('segBridge').classList.toggle('active', view === 'bridge');
+      document.getElementById('cliViewTerm').style.display = view === 'term' ? 'flex' : 'none';
+      document.getElementById('cliViewBridge').style.display = view === 'bridge' ? 'flex' : 'none';
       refreshCurrentTab();
     }
 
@@ -1626,18 +1050,27 @@
       systemView = view;
       document.getElementById('segPerf').classList.toggle('active', view === 'perf');
       document.getElementById('segTasks').classList.toggle('active', view === 'tasks');
+      document.getElementById('segScreen').classList.toggle('active', view === 'screen');
       document.getElementById('sysViewPerf').style.display = view === 'perf' ? 'flex' : 'none';
       document.getElementById('sysViewTasks').style.display = view === 'tasks' ? 'block' : 'none';
+      document.getElementById('sysViewScreen').style.display = view === 'screen' ? 'flex' : 'none';
       refreshCurrentTab();
     }
 
     function refreshCurrentTab() {
       if (currentTab === 'audio') loadAudio();
-      else if (currentTab === 'apps') loadApps();
-      else if (currentTab === 'system') {
+      else if (currentTab === 'apps') { loadApps(); loadScenes(); }
+      else if (currentTab === 'cli') {
+        if (cliView === 'term') loadCliInit();
+        else loadBridge();
+      } else if (currentTab === 'system') {
         if (systemView === 'perf') loadPerf();
-        else loadTasks();
-      } else if (currentTab === 'power') loadHeaderInfo();
+        else if (systemView === 'tasks') loadTasks();
+        else { loadBrightness(); captureScreenshot(); }
+      } else if (currentTab === 'power') {
+        loadHeaderInfo();
+        loadOutsideStatus();
+      }
     }
 
     async function loadHeaderInfo() {
@@ -1646,12 +1079,10 @@
         document.getElementById('hostName').textContent = data.hostname || 'Remote Control';
         const ip = (data.lan_ips && data.lan_ips[0]) ? data.lan_ips[0] : location.hostname;
         document.getElementById('hostSub').textContent = `${ip}:${location.port || 38417} · Up ${data.uptime}`;
-      } catch {
-        setOnline(false);
-      }
+      } catch { setOnline(false); }
     }
 
-    // --- AUDIO ---
+    // --- AUDIO + DEVICES + TIMER ---
     async function loadAudio() {
       try {
         const data = await api('/api/audio');
@@ -1666,12 +1097,66 @@
 
         const muteBtn = document.getElementById('masterMuteBtn');
         muteBtn.innerHTML = `${data.master.muted ? ICON_VOL_OFF : ICON_VOL_ON}<span>${data.master.muted ? 'Unmute' : 'Mute'}</span>`;
-        muteBtn.classList.toggle('active', data.master.muted);
+        muteBtn.classList.toggle('danger-active', data.master.muted);
 
+        renderOutputDevices(data.devices || []);
+        renderTimer(data.timer || { active: false });
         renderSessions(data.sessions || []);
-      } catch {
-        setOnline(false);
+      } catch { setOnline(false); }
+    }
+
+    function renderOutputDevices(devices) {
+      const wrap = document.getElementById('outputDevicesList');
+      if (!devices.length) {
+        wrap.innerHTML = '<span class="muted-note">No active playback devices detected.</span>';
+        return;
       }
+      wrap.innerHTML = devices.map(d => `
+        <button class="pill-btn ${d.default ? 'active' : ''}" onclick="switchOutputDevice('${escapeAttr(d.id)}')">
+          <span>${escapeHtml(d.name)}</span>
+        </button>
+      `).join('');
+    }
+
+    async function switchOutputDevice(deviceId) {
+      try {
+        await api('/api/audio/device', { method: 'POST', body: JSON.stringify({ device_id: deviceId }) });
+        showToast('Audio output switched');
+        await loadAudio();
+      } catch (e) { showToast(e.message); }
+    }
+
+    function renderTimer(t) {
+      const badge = document.getElementById('timerBadge');
+      const cancelBtn = document.getElementById('cancelTimerBtn');
+      if (!t || !t.active) {
+        badge.style.display = 'none';
+        cancelBtn.style.display = 'none';
+        return;
+      }
+      const mins = Math.floor(t.remaining_seconds / 60);
+      const secs = String(t.remaining_seconds % 60).padStart(2, '0');
+      badge.textContent = `${t.action} in ${mins}:${secs}`;
+      badge.className = 'm-tag done';
+      badge.style.display = 'inline-block';
+      cancelBtn.style.display = 'inline-flex';
+    }
+
+    async function setSleepTimer(minutes) {
+      const action = document.getElementById('timerAction').value;
+      try {
+        const res = await api('/api/timer', { method: 'POST', body: JSON.stringify({ action, minutes }) });
+        renderTimer(res);
+        showToast(`Timer set: ${action} in ${minutes}m`);
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function cancelSleepTimer() {
+      try {
+        const res = await api('/api/timer', { method: 'DELETE' });
+        renderTimer(res);
+        showToast('Timer cancelled');
+      } catch (e) { showToast(e.message); }
     }
 
     function renderSessions(sessions) {
@@ -1684,7 +1169,7 @@
         <div class="session-item">
           <div class="session-top">
             <div class="session-name">${escapeHtml(s.name)} <span style="color:var(--muted);">(${s.volume}%)</span></div>
-            <button class="pill-btn ${s.muted ? 'active' : ''}" onclick="toggleAppMute('${escapeAttr(s.name)}', ${!s.muted})">
+            <button class="pill-btn ${s.muted ? 'danger-active' : ''}" onclick="toggleAppMute('${escapeAttr(s.name)}', ${!s.muted})">
               ${s.muted ? ICON_VOL_OFF : ICON_VOL_ON}
               <span>${s.muted ? 'Muted' : 'Mute'}</span>
             </button>
@@ -1710,78 +1195,45 @@
     });
 
     async function setMasterVolume(val) {
-      const clamped = Math.max(0, Math.min(100, Math.round(val)));
       try {
-        await api('/api/audio/master', { method: 'POST', body: JSON.stringify({ volume: clamped }) });
+        await api('/api/audio/master', { method: 'POST', body: JSON.stringify({ volume: Math.max(0, Math.min(100, Math.round(val))) }) });
         await loadAudio();
-      } catch (e) {
-        showToast(e.message);
-      }
+      } catch (e) { showToast(e.message); }
     }
-
-    async function stepVolume(delta) {
-      const current = Number(document.getElementById('masterSlider').value || 0);
-      await setMasterVolume(current + delta);
-    }
-
+    async function stepVolume(delta) { await setMasterVolume(Number(masterSlider.value || 0) + delta); }
     async function toggleMasterMute() {
-      const isMuted = document.getElementById('masterMuteBtn').classList.contains('active');
-      try {
-        await api('/api/audio/master', { method: 'POST', body: JSON.stringify({ muted: !isMuted }) });
-        await loadAudio();
-      } catch (e) {
-        showToast(e.message);
-      }
+      const isMuted = document.getElementById('masterMuteBtn').classList.contains('danger-active');
+      try { await api('/api/audio/master', { method: 'POST', body: JSON.stringify({ muted: !isMuted }) }); await loadAudio(); }
+      catch (e) { showToast(e.message); }
     }
-
     async function setAppVolume(name, volume) {
-      try {
-        await api('/api/audio/app', { method: 'POST', body: JSON.stringify({ name, volume: Number(volume) }) });
-        await loadAudio();
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { await api('/api/audio/app', { method: 'POST', body: JSON.stringify({ name, volume: Number(volume) }) }); await loadAudio(); }
+      catch (e) { showToast(e.message); }
     }
-
     async function toggleAppMute(name, muted) {
-      try {
-        await api('/api/audio/app', { method: 'POST', body: JSON.stringify({ name, muted }) });
-        await loadAudio();
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { await api('/api/audio/app', { method: 'POST', body: JSON.stringify({ name, muted }) }); await loadAudio(); }
+      catch (e) { showToast(e.message); }
     }
-
     async function sendMedia(action) {
-      try {
-        const res = await api('/api/audio/media', { method: 'POST', body: JSON.stringify({ action }) });
-        showToast(res.message || 'Done');
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { const res = await api('/api/audio/media', { method: 'POST', body: JSON.stringify({ action }) }); showToast(res.message || 'Done'); }
+      catch (e) { showToast(e.message); }
     }
 
-    // --- APPS ---
-    function debouncedLoadApps() {
-      clearTimeout(appDebounce);
-      appDebounce = setTimeout(loadApps, 220);
-    }
-
+    // --- APPS, SCENES, CLIPBOARD ---
+    function debouncedLoadApps() { clearTimeout(appDebounce); appDebounce = setTimeout(loadApps, 220); }
     async function loadApps() {
       try {
         const q = encodeURIComponent(document.getElementById('appSearch').value || '');
         const data = await api(`/api/apps?q=${q}`);
         renderPinnedApps(data.pinned || []);
         renderDiscoveredApps(data.discovered || []);
-      } catch {
-        setOnline(false);
-      }
+      } catch { setOnline(false); }
     }
 
     function renderPinnedApps(items) {
       const grid = document.getElementById('pinnedAppsGrid');
       if (!items.length) {
-        grid.innerHTML = '<div class="empty-text" style="grid-column:1/-1;">No pinned apps yet. Pin one from the Start Menu below or tap Add.</div>';
+        grid.innerHTML = '<div class="empty-text" style="grid-column:1/-1;">No pinned apps yet.</div>';
         return;
       }
       grid.innerHTML = items.map(app => `
@@ -1803,13 +1255,9 @@
       }
       wrap.innerHTML = items.map(app => `
         <div class="discovered-row">
-          <div class="task-meta">
-            <div class="task-name">${escapeHtml(app.name)}</div>
-          </div>
+          <div class="task-meta"><div class="task-name">${escapeHtml(app.name)}</div></div>
           <div style="display:flex; gap:6px; flex-shrink:0;">
-            ${app.pinned ? '<span class="m-tag done">PINNED</span>' : `
-              <button class="pill-btn" onclick="pinDiscoveredApp('${escapeAttr(app.name)}', '${escapeAttr(app.target)}')">Pin</button>
-            `}
+            ${app.pinned ? '<span class="m-tag done">PINNED</span>' : `<button class="pill-btn" onclick="pinDiscoveredApp('${escapeAttr(app.name)}', '${escapeAttr(app.target)}')">Pin</button>`}
             <button class="pill-btn" onclick="launchShortcut('${escapeAttr(app.target)}')">Launch</button>
           </div>
         </div>
@@ -1817,102 +1265,278 @@
     }
 
     async function launchPinnedApp(id) {
-      try {
-        const res = await api('/api/apps/launch', { method: 'POST', body: JSON.stringify({ id }) });
-        showToast(res.message);
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { const res = await api('/api/apps/launch', { method: 'POST', body: JSON.stringify({ id }) }); showToast(res.message); }
+      catch (e) { showToast(e.message); }
     }
-
     async function launchShortcut(target) {
-      try {
-        const res = await api('/api/apps/launch', { method: 'POST', body: JSON.stringify({ target }) });
-        showToast(res.message);
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { const res = await api('/api/apps/launch', { method: 'POST', body: JSON.stringify({ target }) }); showToast(res.message); }
+      catch (e) { showToast(e.message); }
     }
-
     async function pinDiscoveredApp(name, target) {
-      try {
-        await api('/api/apps/pin', { method: 'POST', body: JSON.stringify({ name, target }) });
-        showToast(`Pinned ${name}`);
-        await loadApps();
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { await api('/api/apps/pin', { method: 'POST', body: JSON.stringify({ name, target }) }); showToast(`Pinned ${name}`); await loadApps(); }
+      catch (e) { showToast(e.message); }
     }
-
     async function unpinApp(id) {
-      try {
-        await api(`/api/apps/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        showToast('Removed from Quick Launch');
-        await loadApps();
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { await api(`/api/apps/${encodeURIComponent(id)}`, { method: 'DELETE' }); showToast('Unpinned'); await loadApps(); }
+      catch (e) { showToast(e.message); }
     }
-
     async function sendOpenUrl() {
       const input = document.getElementById('openUrlInput');
       const url = input.value.trim();
       if (!url) return;
-      try {
-        const res = await api('/api/apps/open-url', { method: 'POST', body: JSON.stringify({ url }) });
-        input.value = '';
-        showToast(res.message);
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { const res = await api('/api/apps/open-url', { method: 'POST', body: JSON.stringify({ url }) }); input.value = ''; showToast(res.message); }
+      catch (e) { showToast(e.message); }
     }
-
     function openAddAppModal() {
       document.getElementById('customAppName').value = '';
       document.getElementById('customAppTarget').value = '';
       document.getElementById('addAppModal').classList.add('open');
-      setTimeout(() => document.getElementById('customAppName').focus(), 80);
     }
-
-    function closeAddAppModal() {
-      document.getElementById('addAppModal').classList.remove('open');
-    }
-
     async function saveCustomApp() {
       const name = document.getElementById('customAppName').value.trim();
       const target = document.getElementById('customAppTarget').value.trim();
-      if (!name || !target) {
-        showToast('Name and path/URL are required');
-        return;
-      }
+      if (!name || !target) return showToast('Name and target required');
+      try { await api('/api/apps/pin', { method: 'POST', body: JSON.stringify({ name, target }) }); closeModal('addAppModal'); showToast(`Pinned ${name}`); await loadApps(); }
+      catch (e) { showToast(e.message); }
+    }
+
+    async function loadScenes() {
       try {
-        await api('/api/apps/pin', { method: 'POST', body: JSON.stringify({ name, target }) });
-        closeAddAppModal();
-        showToast(`Pinned ${name}`);
-        await loadApps();
+        const d = await api('/api/scenes');
+        document.getElementById('scenesGrid').innerHTML = (d.scenes || []).map(s => `
+          <button class="scene-card" onclick="runScene('${escapeAttr(s.id)}')">
+            <div class="scene-title">${escapeHtml(s.name)}</div>
+            <div class="scene-desc">${escapeHtml(s.description)}</div>
+          </button>
+        `).join('');
+      } catch {}
+    }
+    async function runScene(id) {
+      try { const r = await api(`/api/scenes/${encodeURIComponent(id)}/run`, { method: 'POST' }); showToast(r.message); }
+      catch (e) { showToast(e.message); }
+    }
+    async function pullClipboard() {
+      try { const r = await api('/api/clipboard'); document.getElementById('clipboardInput').value = r.text || ''; showToast('Loaded PC clipboard'); }
+      catch (e) { showToast(e.message); }
+    }
+    async function pushClipboard() {
+      const text = document.getElementById('clipboardInput').value;
+      try { const r = await api('/api/clipboard', { method: 'POST', body: JSON.stringify({ text }) }); showToast(r.message); }
+      catch (e) { showToast(e.message); }
+    }
+    function copyFromBox() { copyText(document.getElementById('clipboardInput').value, 'Copied text'); }
+
+    // --- CLI CONPTY TERMINAL ---
+    async function loadCliInit() {
+      try {
+        const [presetsRes, sessRes] = await Promise.all([api('/api/cli/presets'), api('/api/cli/sessions')]);
+        const sel = document.getElementById('cliPresetSelect');
+        if (!sel.options.length) {
+          sel.innerHTML = (presetsRes.presets || []).map(p =>
+            `<option value="${escapeAttr(p.id)}" ${p.available ? '' : 'disabled'}>${escapeHtml(p.label)}${p.available ? '' : ' (not found)'}</option>`
+          ).join('');
+        }
+        renderCliSessions(sessRes.sessions || []);
+        if (activeCliId) await pollCliOutput();
       } catch (e) {
-        showToast(e.message);
+        document.getElementById('termOutput').textContent = e.message;
       }
     }
 
-    // --- PERFORMANCE ---
+    function renderCliSessions(sessions) {
+      const wrap = document.getElementById('cliSessionTabs');
+      if (!sessions.length) {
+        activeCliId = null;
+        document.getElementById('termRoBtn').style.display = 'none';
+        wrap.innerHTML = '<span class="muted-note">No active sessions. Choose a preset above and click New Session.</span>';
+        return;
+      }
+      if (!activeCliId || !sessions.some(s => s.id === activeCliId)) {
+        selectCliSession(sessions[0].id);
+      }
+      wrap.innerHTML = sessions.map(s => `
+        <button class="pill-btn ${s.id === activeCliId ? 'active' : ''}" onclick="selectCliSession('${escapeAttr(s.id)}')">
+          <span>${escapeHtml(s.label)}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectCliSession(sid) {
+      activeCliId = sid;
+      activeCliSeq = 0;
+      document.getElementById('termOutput').textContent = '';
+      pollCliOutput();
+    }
+
+    async function startCliSession() {
+      const preset = document.getElementById('cliPresetSelect').value;
+      try {
+        const sess = await api('/api/cli/sessions', { method: 'POST', body: JSON.stringify({ preset }) });
+        activeCliId = sess.id;
+        activeCliSeq = 0;
+        document.getElementById('termOutput').textContent = '';
+        await loadCliInit();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function pollCliOutput() {
+      if (!activeCliId) return;
+      try {
+        const d = await api(`/api/cli/sessions/${encodeURIComponent(activeCliId)}/output?since=${activeCliSeq}&clean=true`);
+        const box = document.getElementById('termOutput');
+        if (d.text) {
+          box.textContent += d.text;
+          if (box.textContent.length > 35000) box.textContent = box.textContent.slice(-30000);
+          box.scrollTop = box.scrollHeight;
+        }
+        activeCliSeq = d.seq;
+        const roBtn = document.getElementById('termRoBtn');
+        roBtn.style.display = 'inline-flex';
+        roBtn.textContent = d.read_only ? 'Read-Only: ON' : 'Read-Only: OFF';
+        roBtn.classList.toggle('danger-active', d.read_only);
+      } catch {}
+    }
+
+    async function sendTermPrompt() {
+      const input = document.getElementById('termInput');
+      const text = input.value;
+      input.value = '';
+      await sendTermText(text, true);
+    }
+
+    async function sendTermText(text, enter = false) {
+      if (!activeCliId) return showToast('Start a terminal session first');
+      try {
+        await api(`/api/cli/sessions/${encodeURIComponent(activeCliId)}/input`, {
+          method: 'POST', body: JSON.stringify({ text, enter })
+        });
+        setTimeout(pollCliOutput, 120);
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function sendTermKey(key) {
+      if (!activeCliId) return showToast('Start a terminal session first');
+      try {
+        await api(`/api/cli/sessions/${encodeURIComponent(activeCliId)}/input`, {
+          method: 'POST', body: JSON.stringify({ key })
+        });
+        setTimeout(pollCliOutput, 120);
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function toggleTermReadOnly() {
+      if (!activeCliId) return;
+      const isRo = document.getElementById('termRoBtn').classList.contains('danger-active');
+      try {
+        await api(`/api/cli/sessions/${encodeURIComponent(activeCliId)}/read-only`, {
+          method: 'POST', body: JSON.stringify({ read_only: !isRo })
+        });
+        await pollCliOutput();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function closeActiveCliSession() {
+      if (!activeCliId) return;
+      try {
+        await api(`/api/cli/sessions/${encodeURIComponent(activeCliId)}`, { method: 'DELETE' });
+        activeCliId = null;
+        document.getElementById('termOutput').textContent = 'Session closed.';
+        await loadCliInit();
+      } catch (e) { showToast(e.message); }
+    }
+
+    // --- AI BRIDGE ---
+    async function loadBridge() {
+      try {
+        const [cfg, inbox] = await Promise.all([api('/api/agent/config'), api('/api/agent/inbox')]);
+        const pauseBtn = document.getElementById('bridgePauseBtn');
+        pauseBtn.textContent = cfg.paused ? 'Paused' : 'Active';
+        pauseBtn.classList.toggle('danger-active', Boolean(cfg.paused));
+
+        const peerSel = document.getElementById('bridgePeerSelect');
+        const peers = Object.keys(cfg.peers || {});
+        peerSel.innerHTML = peers.length
+          ? peers.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`).join('')
+          : '<option value="">No peers paired yet</option>';
+
+        const wrap = document.getElementById('bridgeJobsList');
+        const jobs = inbox.jobs || [];
+        if (!jobs.length) {
+          wrap.innerHTML = '<div class="empty-text">No agent jobs yet.</div>';
+          return;
+        }
+        wrap.innerHTML = jobs.map(j => {
+          const tagCls = j.status === 'completed' ? 'done' : j.status === 'awaiting_approval' ? 'warn' : (j.status === 'failed' || j.status === 'rejected') ? 'danger' : '';
+          return `
+            <div class="job-item">
+              <div class="job-head">
+                <span class="muted-note">${escapeHtml(j.from_host)} → ${escapeHtml(j.to_host)} · ${escapeHtml(j.mode)}</span>
+                <span class="m-tag ${tagCls}">${escapeHtml(j.status)}</span>
+              </div>
+              <div class="job-prompt">${escapeHtml(j.prompt)}</div>
+              ${j.reply ? `<div class="job-reply">${escapeHtml(j.reply)}</div>` : ''}
+              ${j.status === 'awaiting_approval' ? `
+                <div class="btn-row-2" style="margin-top:8px;">
+                  <button class="btn" onclick="approveBridgeJob('${escapeAttr(j.id)}', false)">Reject</button>
+                  <button class="btn btn-primary" onclick="approveBridgeJob('${escapeAttr(j.id)}', true)">Approve</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      } catch {}
+    }
+
+    async function toggleBridgePause() {
+      const paused = !document.getElementById('bridgePauseBtn').classList.contains('danger-active');
+      try { await api('/api/agent/pause', { method: 'POST', body: JSON.stringify({ paused }) }); await loadBridge(); }
+      catch (e) { showToast(e.message); }
+    }
+
+    function openPairModal() {
+      document.getElementById('pairName').value = '';
+      document.getElementById('pairUrl').value = '';
+      document.getElementById('pairModal').classList.add('open');
+    }
+    async function savePairPeer() {
+      const name = document.getElementById('pairName').value.trim();
+      const url = document.getElementById('pairUrl').value.trim();
+      try { await api('/api/agent/peers', { method: 'POST', body: JSON.stringify({ name, url }) }); closeModal('pairModal'); showToast(`Paired ${name}`); await loadBridge(); }
+      catch (e) { showToast(e.message); }
+    }
+    async function sendBridgePrompt() {
+      const peer = document.getElementById('bridgePeerSelect').value;
+      const mode = document.getElementById('bridgeModeSelect').value;
+      const prompt = document.getElementById('bridgePromptInput').value.trim();
+      if (!peer || !prompt) return showToast('Select a peer and enter a prompt');
+      try {
+        const res = await api('/api/agent/send', { method: 'POST', body: JSON.stringify({ peer, mode, prompt }) });
+        document.getElementById('bridgePromptInput').value = '';
+        showToast(`Sent via ${res.transport}`);
+        await loadBridge();
+      } catch (e) { showToast(e.message); }
+    }
+    async function approveBridgeJob(id, approved) {
+      try {
+        await api(`/api/agent/jobs/${encodeURIComponent(id)}/${approved ? 'approve' : 'reject'}`, { method: 'POST' });
+        showToast(approved ? 'Job approved' : 'Job rejected');
+        await loadBridge();
+      } catch (e) { showToast(e.message); }
+    }
+
+    // --- PERFORMANCE, TASKS & SCREEN ---
     async function loadPerf() {
       try {
         const d = await api('/api/performance');
         document.getElementById('hostName').textContent = d.hostname;
         const ip = (d.lan_ips && d.lan_ips[0]) ? d.lan_ips[0] : location.hostname;
         document.getElementById('hostSub').textContent = `${ip}:${location.port || 38417} · Up ${d.uptime}`;
-
         document.getElementById('cpuVal').textContent = `${d.cpu.percent}%`;
-        document.getElementById('cpuSub').textContent = d.cpu.freq_mhz
-          ? `${d.cpu.cores} cores · ${d.cpu.freq_mhz} MHz`
-          : `${d.cpu.cores} cores`;
+        document.getElementById('cpuSub').textContent = d.cpu.freq_mhz ? `${d.cpu.cores} cores · ${d.cpu.freq_mhz} MHz` : `${d.cpu.cores} cores`;
         document.getElementById('cpuBar').style.width = `${d.cpu.percent}%`;
-
         document.getElementById('ramVal').textContent = `${d.ram.percent}%`;
         document.getElementById('ramSub').textContent = `${d.ram.used_gb} / ${d.ram.total_gb} GB`;
         document.getElementById('ramBar').style.width = `${d.ram.percent}%`;
-
         document.getElementById('netVal').textContent = `↓ ${formatRate(d.network.rx_kbps)}`;
         document.getElementById('netSub').textContent = `↑ ${formatRate(d.network.tx_kbps)}`;
         document.getElementById('uptimeVal').textContent = d.uptime;
@@ -1926,12 +1550,9 @@
           document.getElementById('gpuVal').textContent = `${d.gpu.util_percent}% Load`;
           document.getElementById('gpuMem').textContent = `VRAM: ${d.gpu.mem_used_mb} / ${d.gpu.mem_total_mb} MB`;
           document.getElementById('gpuBar').style.width = `${d.gpu.util_percent}%`;
-        } else {
-          gpuCard.style.display = 'none';
-        }
+        } else gpuCard.style.display = 'none';
 
-        const disksWrap = document.getElementById('disksList');
-        disksWrap.innerHTML = (d.disks || []).map(disk => `
+        document.getElementById('disksList').innerHTML = (d.disks || []).map(disk => `
           <div class="disk-row">
             <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:500;">
               <span>${escapeHtml(disk.mount)}</span>
@@ -1940,22 +1561,11 @@
             <div class="progress"><div style="width:${disk.percent}%"></div></div>
           </div>
         `).join('') || '<div class="empty-text">No drives detected</div>';
-      } catch {
-        setOnline(false);
-      }
+      } catch { setOnline(false); }
     }
+    function formatRate(kbps) { return kbps >= 1024 ? `${(kbps / 1024).toFixed(1)} MB/s` : `${kbps} KB/s`; }
 
-    function formatRate(kbps) {
-      if (kbps >= 1024) return `${(kbps / 1024).toFixed(1)} MB/s`;
-      return `${kbps} KB/s`;
-    }
-
-    // --- TASKS ---
-    function debouncedLoadTasks() {
-      clearTimeout(taskDebounce);
-      taskDebounce = setTimeout(loadTasks, 250);
-    }
-
+    function debouncedLoadTasks() { clearTimeout(taskDebounce); taskDebounce = setTimeout(loadTasks, 250); }
     async function loadTasks() {
       try {
         const q = encodeURIComponent(document.getElementById('taskSearch').value || '');
@@ -1963,74 +1573,149 @@
         const grouped = document.getElementById('groupToggle').checked;
         const d = await api(`/api/tasks?q=${q}&sort=${sort}&grouped=${grouped}&limit=80`);
         document.getElementById('taskCount').textContent = `${d.total_matched} matched`;
-
         const list = document.getElementById('tasksList');
-        if (!d.tasks.length) {
-          list.innerHTML = '<div class="empty-text">No matching processes.</div>';
-          return;
-        }
-
-        list.innerHTML = d.tasks.map(t => {
-          if (d.grouped) {
-            return `
-              <div class="task-item">
-                <div class="task-meta">
-                  <div class="task-name">${escapeHtml(t.name)} <span style="color:var(--muted);">×${t.count}</span></div>
-                  <div class="task-sub">RAM ${t.memory_mb} MB · CPU ${t.cpu_percent}%</div>
-                </div>
-                <button class="kill-btn" ${t.protected ? 'disabled' : ''}
-                  onclick="confirmKillApp('${escapeAttr(t.name)}', ${t.count})">
-                  ${t.protected ? 'System' : 'Kill All'}
-                </button>
-              </div>
-            `;
-          }
-          return `
-            <div class="task-item">
-              <div class="task-meta">
-                <div class="task-name">${escapeHtml(t.name)}</div>
-                <div class="task-sub">PID ${t.pid} · RAM ${t.memory_mb} MB · CPU ${t.cpu_percent}%</div>
-              </div>
-              <button class="kill-btn" ${t.protected ? 'disabled' : ''}
-                onclick="confirmKillPid(${t.pid}, '${escapeAttr(t.name)}')">
-                ${t.protected ? 'System' : 'Kill'}
-              </button>
+        if (!d.tasks.length) { list.innerHTML = '<div class="empty-text">No matching processes.</div>'; return; }
+        list.innerHTML = d.tasks.map(t => d.grouped ? `
+          <div class="task-item">
+            <div class="task-meta">
+              <div class="task-name">${escapeHtml(t.name)} <span style="color:var(--muted);">×${t.count}</span></div>
+              <div class="task-sub">RAM ${t.memory_mb} MB · CPU ${t.cpu_percent}%</div>
             </div>
-          `;
-        }).join('');
-      } catch {
-        setOnline(false);
-      }
+            <button class="kill-btn" ${t.protected ? 'disabled' : ''} onclick="confirmKillApp('${escapeAttr(t.name)}', ${t.count})">${t.protected ? 'System' : 'Kill All'}</button>
+          </div>
+        ` : `
+          <div class="task-item">
+            <div class="task-meta">
+              <div class="task-name">${escapeHtml(t.name)}</div>
+              <div class="task-sub">PID ${t.pid} · RAM ${t.memory_mb} MB · CPU ${t.cpu_percent}%</div>
+            </div>
+            <button class="kill-btn" ${t.protected ? 'disabled' : ''} onclick="confirmKillPid(${t.pid}, '${escapeAttr(t.name)}')">${t.protected ? 'System' : 'Kill'}</button>
+          </div>
+        `).join('');
+      } catch { setOnline(false); }
     }
-
     function confirmKillPid(pid, name) {
       openConfirm('Kill Process?', `Terminate ${name} (PID ${pid})?`, async () => {
         const res = await api(`/api/tasks/${pid}`, { method: 'DELETE' });
-        showToast(res.message);
-        await loadTasks();
+        showToast(res.message); await loadTasks();
       });
     }
-
     function confirmKillApp(name, count) {
       openConfirm('Kill Application?', `Terminate all ${count} processes of ${name}?`, async () => {
         const res = await api(`/api/tasks/by-name/${encodeURIComponent(name)}`, { method: 'DELETE' });
-        showToast(res.message);
-        await loadTasks();
+        showToast(res.message); await loadTasks();
       });
     }
 
-    // --- POWER ---
-    function confirmPower(action, msg) {
-      openConfirm('Confirm Power Action', msg, () => powerAction(action));
+    const brightSlider = document.getElementById('brightSlider');
+    brightSlider.addEventListener('touchstart', () => { brightDragging = true; });
+    brightSlider.addEventListener('mousedown', () => { brightDragging = true; });
+    brightSlider.addEventListener('input', (e) => {
+      document.getElementById('brightVal').textContent = `${e.target.value}%`;
+      styleSliderTrack(e.target);
+    });
+    brightSlider.addEventListener('change', async (e) => {
+      brightDragging = false;
+      try {
+        const r = await api('/api/screen/brightness', { method: 'POST', body: JSON.stringify({ brightness: Number(e.target.value) }) });
+        if (r.supported) showToast(`Brightness: ${r.brightness}%`);
+      } catch (err) { showToast(err.message); }
+    });
+
+    async function loadBrightness() {
+      try {
+        const r = await api('/api/screen/brightness');
+        const note = document.getElementById('brightNote');
+        if (!r.supported) {
+          brightSlider.disabled = true;
+          document.getElementById('brightVal').textContent = 'N/A';
+          note.textContent = 'Brightness control is not supported on this display.';
+          return;
+        }
+        brightSlider.disabled = false;
+        if (!brightDragging) {
+          brightSlider.value = r.brightness;
+          styleSliderTrack(brightSlider);
+        }
+        document.getElementById('brightVal').textContent = `${r.brightness}%`;
+        note.textContent = (r.monitors && r.monitors.length) ? `Display: ${r.monitors.join(', ')}` : '';
+      } catch {}
     }
 
-    async function powerAction(action) {
+    async function captureScreenshot() {
       try {
-        const res = await api('/api/power', { method: 'POST', body: JSON.stringify({ action }) });
-        showToast(res.message);
-      } catch (e) {
-        showToast(e.message);
-      }
+        const headers = {};
+        if (pin) headers['X-Pin'] = pin;
+        const res = await fetch('/api/screen/screenshot', { headers });
+        if (res.status === 401) { openPinModal(); return; }
+        if (!res.ok) throw new Error('Failed to capture screenshot');
+        const blob = await res.blob();
+        if (lastScreenshotUrl) URL.revokeObjectURL(lastScreenshotUrl);
+        lastScreenshotUrl = URL.createObjectURL(blob);
+        document.getElementById('screenshotImg').src = lastScreenshotUrl;
+      } catch (e) { showToast(e.message); }
+    }
+
+    // --- POWER & M4 OUTSIDE ACCESS ---
+    function confirmPower(action, msg) { openConfirm('Confirm Power Action', msg, () => powerAction(action)); }
+    async function powerAction(action) {
+      try { const res = await api('/api/power', { method: 'POST', body: JSON.stringify({ action }) }); showToast(res.message); }
+      catch (e) { showToast(e.message); }
+    }
+
+    async function loadOutsideStatus() {
+      try {
+        const d = await api('/api/outside/status');
+        const ts = d.tailscale || {};
+        const sec = d.security || {};
+        const badge = document.getElementById('outsideBadge');
+        const body = document.getElementById('outsideBody');
+        const urlWrap = document.getElementById('outsideUrlWrap');
+
+        if (ts.running && (ts.magic_dns_url || ts.url)) {
+          badge.textContent = 'Tailscale Ready';
+          badge.className = 'm-tag done';
+          currentOutsideUrl = ts.magic_dns_url || ts.url;
+          document.getElementById('outsideUrlText').textContent = currentOutsideUrl;
+          document.getElementById('outsideQrImg').src = `/api/qr.svg?url=${encodeURIComponent(currentOutsideUrl)}`;
+          urlWrap.style.display = 'block';
+          body.innerHTML = 'Open this URL on iPhone over 4G/5G while Tailscale VPN is enabled.';
+        } else if (ts.installed) {
+          badge.textContent = ts.state || 'Stopped';
+          badge.className = 'm-tag warn';
+          urlWrap.style.display = 'none';
+          body.innerHTML = 'Tailscale is installed but not connected. Sign in on this PC and iPhone Tailscale app for 4G access.';
+        } else {
+          badge.textContent = 'Not Installed';
+          badge.className = 'm-tag';
+          urlWrap.style.display = 'none';
+          body.innerHTML = 'Run <code>setup_outside_access.bat</code> on this PC to install Tailscale for encrypted 4G access without opening router ports.';
+        }
+
+        const pinTag = document.getElementById('pinStrengthTag');
+        if (!sec.pin_enabled) {
+          pinTag.textContent = 'Disabled (Risky)';
+          pinTag.className = 'm-tag danger';
+        } else if (sec.pin_is_default_or_weak) {
+          pinTag.textContent = 'Default / Weak';
+          pinTag.className = 'm-tag warn';
+        } else {
+          pinTag.textContent = 'Protected';
+          pinTag.className = 'm-tag done';
+        }
+      } catch {}
+    }
+
+    async function updateServerPin() {
+      const newPin = document.getElementById('newPinInput').value.trim();
+      try {
+        await api('/api/config/pin', { method: 'POST', body: JSON.stringify({ pin: newPin }) });
+        pin = newPin;
+        localStorage.setItem('rpc_pin', pin);
+        document.getElementById('newPinInput').value = '';
+        showToast(newPin ? 'PIN updated' : 'PIN disabled');
+        await loadOutsideStatus();
+      } catch (e) { showToast(e.message); }
     }
 
     // --- MODALS ---
@@ -2039,56 +1724,38 @@
       document.getElementById('pinModal').classList.add('open');
       setTimeout(() => document.getElementById('pinInput').focus(), 80);
     }
-
-    function closePinModal() {
-      document.getElementById('pinModal').classList.remove('open');
-    }
-
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function savePin() {
       pin = document.getElementById('pinInput').value.trim();
       localStorage.setItem('rpc_pin', pin);
-      closePinModal();
+      closeModal('pinModal');
       showToast('PIN saved');
       loadHeaderInfo();
       refreshCurrentTab();
     }
-
     function openConfirm(title, msg, fn) {
       document.getElementById('confirmTitle').textContent = title;
       document.getElementById('confirmMsg').textContent = msg;
       pendingConfirmFn = fn;
       document.getElementById('confirmModal').classList.add('open');
     }
-
-    function closeConfirm() {
-      document.getElementById('confirmModal').classList.remove('open');
-      pendingConfirmFn = null;
-    }
-
+    function closeConfirm() { document.getElementById('confirmModal').classList.remove('open'); pendingConfirmFn = null; }
     document.getElementById('confirmOkBtn').addEventListener('click', async () => {
       const fn = pendingConfirmFn;
       closeConfirm();
       if (!fn) return;
-      try {
-        await fn();
-      } catch (e) {
-        showToast(e.message);
-      }
+      try { await fn(); } catch (e) { showToast(e.message); }
     });
 
     function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
-
-    function escapeAttr(s) {
-      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    }
+    function escapeAttr(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
 
     // Init
     applyTheme(theme);
     styleSliderTrack(masterSlider);
+    styleSliderTrack(brightSlider);
     loadConnectInfo();
     if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
       toggleConnectCard(true);
@@ -2098,15 +1765,18 @@
 
     setInterval(() => {
       if (document.hidden) return;
-      if (document.getElementById('confirmModal').classList.contains('open')) return;
-      if (document.getElementById('pinModal').classList.contains('open')) return;
-      if (document.getElementById('addAppModal').classList.contains('open')) return;
+      if (document.querySelector('.modal-backdrop.open')) return;
       if (currentTab === 'audio' && !sliderDragging) loadAudio();
       else if (currentTab === 'system') {
         if (systemView === 'perf') loadPerf();
-        else if (document.activeElement?.id !== 'taskSearch') loadTasks();
+        else if (systemView === 'tasks' && document.activeElement?.id !== 'taskSearch') loadTasks();
       }
     }, 2500);
+
+    setInterval(() => {
+      if (document.hidden) return;
+      if (currentTab === 'cli' && cliView === 'term' && activeCliId) pollCliOutput();
+    }, 450);
   </script>
 </body>
 </html>

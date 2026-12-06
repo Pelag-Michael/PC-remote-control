@@ -21,7 +21,7 @@ if not exist "%PYW%" (
     exit /b 1
 )
 
-"%PY%" -c "import fastapi, uvicorn, segno, psutil, pycaw" >nul 2>&1
+"%PY%" -c "import fastapi, uvicorn, segno, psutil, pycaw, PIL, winpty, screen_brightness_control" >nul 2>&1
 if errorlevel 1 (
     echo Python environment is invalid or missing dependencies. Please run setup.bat first.
     if /i not "%~1"=="--no-pause" pause

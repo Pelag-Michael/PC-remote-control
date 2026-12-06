@@ -35,7 +35,7 @@ function Test-PythonWReady {
         return $true
     }
     try {
-        $p = Start-Process -FilePath $pythonExe -ArgumentList '-c "import fastapi, uvicorn, segno, psutil, pycaw"' -WindowStyle Hidden -Wait -PassThru
+        $p = Start-Process -FilePath $pythonExe -ArgumentList '-c "import fastapi, uvicorn, segno, psutil, pycaw, PIL, winpty, screen_brightness_control"' -WindowStyle Hidden -Wait -PassThru
         return ($p.ExitCode -eq 0)
     } catch {
         return $false

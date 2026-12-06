@@ -39,8 +39,6 @@ def _ensure_stdio_for_pythonw() -> Path | None:
     return log_path
 
 
-# Redirect stdio before third-party imports so import-time failures under
-# pythonw.exe are still captured in server.log instead of silently dropped.
 _ensure_stdio_for_pythonw()
 
 import segno
@@ -49,13 +47,31 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from backend import apps, audio, power, system_info
-from backend.config import AppConfig, load_config
+from backend import (
+    apps,
+    audio,
+    clipboard,
+    outside,
+    power,
+    scenes,
+    screen,
+    system_info,
+    terminal,
+    timer,
+)
+from backend.agent_bridge import AgentBridgeStore, get_store
+from backend.agent_routes import create_agent_router
+from backend.agent_sync import start_mailbox_watcher
+from backend.config import AppConfig, load_config, save_pin
 
 
 class MasterAudioRequest(BaseModel):
     volume: int | None = Field(default=None, ge=0, le=100)
     muted: bool | None = None
+
+
+class AudioDeviceRequest(BaseModel):
+    device_id: str = Field(min_length=1, max_length=300)
 
 
 class AppAudioRequest(BaseModel):
@@ -66,6 +82,15 @@ class AppAudioRequest(BaseModel):
 
 class MediaRequest(BaseModel):
     action: audio.MediaAction
+
+
+class TimerRequest(BaseModel):
+    action: timer.TimerAction
+    minutes: int = Field(ge=1, le=720)
+
+
+class BrightnessRequest(BaseModel):
+    brightness: int = Field(ge=0, le=100)
 
 
 class PowerRequest(BaseModel):
@@ -86,11 +111,49 @@ class OpenUrlRequest(BaseModel):
     url: str = Field(min_length=4, max_length=2000)
 
 
-def create_app(cfg: AppConfig | None = None) -> FastAPI:
+class ClipboardRequest(BaseModel):
+    text: str = Field(max_length=20000)
+
+
+class TerminalCreateRequest(BaseModel):
+    preset: str = Field(default="powershell")
+    cwd: str | None = None
+
+
+class TerminalInputRequest(BaseModel):
+    text: str = Field(default="", max_length=4000)
+    key: str | None = None
+    enter: bool = False
+
+
+class TerminalReadOnlyRequest(BaseModel):
+    read_only: bool
+
+
+class UpdatePinRequest(BaseModel):
+    pin: str = Field(max_length=32)
+
+
+def _execute_timer_action(action: timer.TimerAction) -> None:
+    if action == "mute":
+        audio.set_master_audio(muted=True)
+    elif action == "pause":
+        audio.send_media_key("play_pause")
+    elif action == "screen_off":
+        power.execute_power_action("screen_off")
+    elif action == "sleep":
+        power.execute_power_action("sleep")
+
+
+def create_app(
+    cfg: AppConfig | None = None,
+    agent_store: AgentBridgeStore | None = None,
+) -> FastAPI:
     """Create configured FastAPI application."""
     runtime_cfg = cfg or load_config()
-    application = FastAPI(title="Remote PC Control", version="1.0.0")
+    application = FastAPI(title="Remote PC Control", version="2.0.0")
     application.state.config = runtime_cfg
+    store = agent_store or get_store()
 
     def verify_pin(x_pin: str = Header(default="")) -> None:
         expected = application.state.config.pin
@@ -98,6 +161,17 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
             return
         if not hmac.compare_digest(x_pin, expected):
             raise HTTPException(status_code=401, detail="Invalid or missing PIN.")
+
+    def require_terminal_enabled() -> None:
+        if not application.state.config.enable_terminal:
+            raise HTTPException(status_code=403, detail="Terminal console is disabled in config.json.")
+
+    application.include_router(
+        create_agent_router(
+            get_expected_pin=lambda: application.state.config.pin,
+            store_provider=lambda: store,
+        )
+    )
 
     @application.get("/", include_in_schema=False)
     def serve_index() -> FileResponse:
@@ -110,6 +184,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
         return {
             "status": "ok",
             "pin_required": bool(application.state.config.pin),
+            "terminal_enabled": bool(application.state.config.enable_terminal),
         }
 
     @application.get("/api/connect-info")
@@ -138,24 +213,44 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
         qr.save(buf, kind="svg", scale=5, border=2, dark="#1d2324", light="#f8f6f1")
         return Response(content=buf.getvalue(), media_type="image/svg+xml")
 
+    # --- M1 & M2: AUDIO + TIMER ---
     @application.get("/api/audio", dependencies=[Depends(verify_pin)])
     def get_audio() -> dict[str, object]:
         try:
-            return audio.get_audio_state()
+            state = audio.get_audio_state()
+            state["timer"] = timer.get_timer_status()
+            return state
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     @application.post("/api/audio/master", dependencies=[Depends(verify_pin)])
     def update_master_audio(body: MasterAudioRequest) -> dict[str, object]:
         try:
-            return audio.set_master_audio(volume=body.volume, muted=body.muted)
+            state = audio.set_master_audio(volume=body.volume, muted=body.muted)
+            state["timer"] = timer.get_timer_status()
+            return state
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.post("/api/audio/device", dependencies=[Depends(verify_pin)])
+    def switch_audio_device(body: AudioDeviceRequest) -> dict[str, object]:
+        try:
+            state = audio.set_default_output_device(body.device_id)
+            state["timer"] = timer.get_timer_status()
+            return state
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     @application.post("/api/audio/app", dependencies=[Depends(verify_pin)])
     def update_app_audio(body: AppAudioRequest) -> dict[str, object]:
         try:
-            return audio.set_app_audio(name=body.name, volume=body.volume, muted=body.muted)
+            state = audio.set_app_audio(name=body.name, volume=body.volume, muted=body.muted)
+            state["timer"] = timer.get_timer_status()
+            return state
         except LookupError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
@@ -172,6 +267,45 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
+    @application.get("/api/timer", dependencies=[Depends(verify_pin)])
+    def read_timer() -> dict[str, object]:
+        return timer.get_timer_status()
+
+    @application.post("/api/timer", dependencies=[Depends(verify_pin)])
+    def set_timer(body: TimerRequest) -> dict[str, object]:
+        try:
+            return timer.schedule_timer(body.action, body.minutes, _execute_timer_action)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @application.delete("/api/timer", dependencies=[Depends(verify_pin)])
+    def clear_timer() -> dict[str, object]:
+        return timer.cancel_timer()
+
+    # --- M2: SCREENSHOT & BRIGHTNESS ---
+    @application.get("/api/screen/screenshot", dependencies=[Depends(verify_pin)])
+    def get_screenshot(
+        max_width: int = Query(default=1280, ge=480, le=2560),
+        quality: int = Query(default=72, ge=30, le=95),
+    ) -> Response:
+        try:
+            jpeg_bytes = screen.capture_screenshot_jpeg(max_width=max_width, quality=quality)
+            return Response(content=jpeg_bytes, media_type="image/jpeg")
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.get("/api/screen/brightness", dependencies=[Depends(verify_pin)])
+    def read_brightness() -> dict[str, object]:
+        return screen.get_brightness_state()
+
+    @application.post("/api/screen/brightness", dependencies=[Depends(verify_pin)])
+    def update_brightness(body: BrightnessRequest) -> dict[str, object]:
+        try:
+            return screen.set_brightness(body.brightness)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    # --- M1: PERFORMANCE & TASKS ---
     @application.get("/api/performance", dependencies=[Depends(verify_pin)])
     def get_performance() -> dict[str, object]:
         return system_info.get_performance()
@@ -207,6 +341,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
+    # --- M1 & M3: POWER, APPS, CLIPBOARD, SCENES ---
     @application.post("/api/power", dependencies=[Depends(verify_pin)])
     def trigger_power(body: PowerRequest) -> dict[str, str]:
         try:
@@ -267,6 +402,105 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
+    @application.get("/api/clipboard", dependencies=[Depends(verify_pin)])
+    def read_clipboard() -> dict[str, str]:
+        try:
+            return {"text": clipboard.get_clipboard_text()}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.post("/api/clipboard", dependencies=[Depends(verify_pin)])
+    def write_clipboard(body: ClipboardRequest) -> dict[str, str]:
+        try:
+            clipboard.set_clipboard_text(body.text)
+            return {"status": "ok", "message": "Copied text to PC clipboard."}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.get("/api/scenes", dependencies=[Depends(verify_pin)])
+    def get_scenes() -> dict[str, object]:
+        return {"scenes": scenes.list_scenes()}
+
+    @application.post("/api/scenes/{scene_id}/run", dependencies=[Depends(verify_pin)])
+    def trigger_scene(scene_id: str) -> dict[str, object]:
+        try:
+            return scenes.run_scene(scene_id)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    # --- M3: LIVE CONPTY TERMINAL & AI CLI CONSOLE ---
+    @application.get("/api/cli/presets", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    def get_cli_presets() -> dict[str, object]:
+        return {"presets": terminal.list_presets()}
+
+    @application.get("/api/cli/sessions", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    def get_cli_sessions() -> dict[str, object]:
+        return {"sessions": terminal.list_sessions()}
+
+    @application.post("/api/cli/sessions", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    def create_cli_session(body: TerminalCreateRequest) -> dict[str, object]:
+        try:
+            return terminal.create_session(preset=body.preset, cwd=body.cwd)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+
+    @application.get("/api/cli/sessions/{session_id}/output", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    def read_cli_output(
+        session_id: str,
+        since: int = Query(default=0, ge=0),
+        clean: bool = Query(default=True),
+    ) -> dict[str, object]:
+        try:
+            return terminal.get_session_output(session_id, since=since, clean=clean)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @application.post("/api/cli/sessions/{session_id}/input", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    def write_cli_input(session_id: str, body: TerminalInputRequest) -> dict[str, object]:
+        try:
+            return terminal.send_session_input(session_id, text=body.text, key=body.key, enter=body.enter)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @application.post("/api/cli/sessions/{session_id}/read-only", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    def toggle_cli_readonly(session_id: str, body: TerminalReadOnlyRequest) -> dict[str, object]:
+        try:
+            return terminal.set_session_read_only(session_id, body.read_only)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @application.delete("/api/cli/sessions/{session_id}", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    def delete_cli_session(session_id: str) -> dict[str, str]:
+        try:
+            return terminal.close_session(session_id)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    # --- M4: OUTSIDE ACCESS ONLY ---
+    @application.get("/api/outside/status", dependencies=[Depends(verify_pin)])
+    def outside_status() -> dict[str, object]:
+        cfg_now = application.state.config
+        return outside.get_outside_status(port=cfg_now.port, pin=cfg_now.pin)
+
+    @application.post("/api/config/pin", dependencies=[Depends(verify_pin)])
+    def update_config_pin(body: UpdatePinRequest) -> dict[str, object]:
+        new_pin = body.pin.strip()
+        if len(new_pin) > 0 and len(new_pin) < 4:
+            raise HTTPException(status_code=400, detail="PIN must be at least 4 characters (or empty to disable).")
+        updated = save_pin(new_pin)
+        application.state.config = updated
+        return {"status": "ok", "pin_required": bool(updated.pin)}
+
     return application
 
 
@@ -277,6 +511,7 @@ if __name__ == "__main__":
     log_path = _ensure_stdio_for_pythonw()
     try:
         cfg = load_config()
+        start_mailbox_watcher(get_store())
         ips = system_info.get_lan_ips()
         print("=" * 56)
         print("  Remote PC Control is running!")

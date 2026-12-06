@@ -1,4 +1,4 @@
-"""Configuration loader for Remote PC Control."""
+"""Configuration loader and updater for Remote PC Control."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ class AppConfig:
     port: int = 38417
     pin: str = "1234"
     allow_shutdown: bool = True
+    enable_terminal: bool = True
 
 
 def load_config(path: Path = CONFIG_PATH) -> AppConfig:
@@ -34,4 +35,19 @@ def load_config(path: Path = CONFIG_PATH) -> AppConfig:
         port=int(raw.get("port", 38417)),
         pin=str(raw.get("pin", "")),
         allow_shutdown=bool(raw.get("allow_shutdown", True)),
+        enable_terminal=bool(raw.get("enable_terminal", True)),
     )
+
+
+def save_pin(new_pin: str, path: Path = CONFIG_PATH) -> AppConfig:
+    """Persist updated PIN into config.json."""
+    cfg = load_config(path)
+    payload = {
+        "host": cfg.host,
+        "port": cfg.port,
+        "pin": new_pin,
+        "allow_shutdown": cfg.allow_shutdown,
+        "enable_terminal": cfg.enable_terminal,
+    }
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return load_config(path)

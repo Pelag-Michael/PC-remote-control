@@ -1,14 +1,15 @@
-"""Windows audio volume, app mixer, and media key controls."""
+"""Windows audio volume, output device switching, app mixer, and media controls."""
 
 from __future__ import annotations
 
 import ctypes
 from contextlib import contextmanager
-from ctypes import POINTER, cast
+from ctypes import HRESULT, POINTER, cast
+from ctypes.wintypes import LPCWSTR, UINT
 from typing import Any, Iterator, Literal
 
 import comtypes
-from comtypes import CLSCTX_ALL
+from comtypes import CLSCTX_ALL, COMMETHOD, GUID, IUnknown
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 
 MediaAction = Literal["play_pause", "next", "prev"]
@@ -21,6 +22,33 @@ MEDIA_VIRTUAL_KEYS: dict[MediaAction, int] = {
 
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
+
+CLSID_POLICY_CONFIG_CLIENT = GUID("{870af99c-171d-4f9e-af0d-e63df40c2bc9}")
+
+
+class IPolicyConfig(IUnknown):
+    """Undocumented Windows Core Audio COM interface for switching default device."""
+
+    _iid_ = GUID("{f8679f50-850a-41cf-9c72-430f290290c8}")
+    _methods_ = [
+        COMMETHOD([], HRESULT, "GetMixFormat", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "GetDeviceFormat", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "ResetDeviceFormat", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "SetDeviceFormat", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "GetProcessingPeriod", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "SetProcessingPeriod", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "GetShareMode", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "SetShareMode", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "GetPropertyValue", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD([], HRESULT, "SetPropertyValue", (["in"], LPCWSTR, "pwstrId")),
+        COMMETHOD(
+            [],
+            HRESULT,
+            "SetDefaultEndpoint",
+            (["in"], LPCWSTR, "wszDeviceId"),
+            (["in"], UINT, "eRole"),
+        ),
+    ]
 
 
 @contextmanager
@@ -41,6 +69,14 @@ def _get_endpoint_volume():
     return cast(interface, POINTER(IAudioEndpointVolume))
 
 
+def _get_default_speaker_id() -> str | None:
+    try:
+        sp = AudioUtilities.GetSpeakers()
+        return str(getattr(sp, "id", "") or "") or None
+    except Exception:
+        return None
+
+
 def _session_name(session: Any) -> str:
     if session.Process is not None:
         try:
@@ -50,8 +86,36 @@ def _session_name(session: Any) -> str:
     return "System Sounds"
 
 
+def _list_output_devices_in_com() -> list[dict[str, Any]]:
+    default_id = _get_default_speaker_id()
+    devices: list[dict[str, Any]] = []
+    try:
+        all_devs = AudioUtilities.GetAllDevices()
+    except Exception:
+        return devices
+
+    for dev in all_devs:
+        dev_id = str(getattr(dev, "id", "") or "")
+        # Windows MMDevice render (playback) endpoint IDs begin with {0.0.0.
+        if not dev_id.startswith("{0.0.0."):
+            continue
+        state = str(getattr(dev, "state", ""))
+        if "Active" not in state:
+            continue
+        name = str(getattr(dev, "FriendlyName", "") or "Audio Output")
+        devices.append(
+            {
+                "id": dev_id,
+                "name": name,
+                "default": dev_id == default_id,
+            }
+        )
+    devices.sort(key=lambda d: (not d["default"], d["name"].lower()))
+    return devices
+
+
 def get_audio_state() -> dict[str, Any]:
-    """Return master volume, mute state, and active per-app audio sessions."""
+    """Return master volume, mute state, output devices, and active per-app sessions."""
     with _com_context():
         ev = _get_endpoint_volume()
         master_vol = round(float(ev.GetMasterVolumeLevelScalar()) * 100)
@@ -71,21 +135,43 @@ def get_audio_state() -> dict[str, Any]:
                     "muted": muted,
                 }
             else:
-                # Reflect unmuted if any session of the app is unmuted.
                 grouped_sessions[key]["muted"] = grouped_sessions[key]["muted"] and muted
 
         sessions = sorted(
             grouped_sessions.values(),
             key=lambda s: (s["name"] == "System Sounds", s["name"].lower()),
         )
+        devices = _list_output_devices_in_com()
 
         return {
             "master": {
                 "volume": max(0, min(100, master_vol)),
                 "muted": master_muted,
             },
+            "devices": devices,
             "sessions": sessions,
         }
+
+
+def set_default_output_device(device_id: str) -> dict[str, Any]:
+    """Switch the Windows default playback device (Console, Multimedia, Communications)."""
+    clean_id = device_id.strip()
+    if not clean_id:
+        raise ValueError("Device ID is required.")
+
+    with _com_context():
+        devices = _list_output_devices_in_com()
+        if not any(d["id"] == clean_id for d in devices):
+            raise LookupError(f"Active playback device '{clean_id}' not found.")
+
+        policy = comtypes.CoCreateInstance(
+            CLSID_POLICY_CONFIG_CLIENT,
+            interface=IPolicyConfig,
+        )
+        for role in (0, 1, 2):
+            policy.SetDefaultEndpoint(clean_id, role)
+
+    return get_audio_state()
 
 
 def set_master_audio(volume: int | None = None, muted: bool | None = None) -> dict[str, Any]:

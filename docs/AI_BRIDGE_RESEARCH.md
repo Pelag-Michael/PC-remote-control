@@ -41,7 +41,13 @@ Architecture research for cross-PC AI agent communication built on top of `remot
 - **Loop Prevention:** Enforce `hop_count <= max_hops` per `thread_id`, rate limits, and a dashboard Kill-Switch/Pause toggle.
 - **Human Approval Gate:** Jobs with `mode != "read_only"` enter `awaiting_approval` and surface Approve/Reject buttons in the `remote-pc-control` Web UI.
 
-## 5. Implementation Milestones
-1. **M1:** SQLite store (`backend/agent_store.py`), HMAC auth (`backend/agent_auth.py`), and `/api/agent/*` endpoints.
-2. **M2:** `agent_bridge_cli.py` + `agent_mcp.py` stdio MCP server.
-3. **M3:** Dashboard Approve/Reject UI + Kill Switch + `Kellysync 2` offline mailbox watcher (`backend/agent_sync.py`).
+## 5. Companion Feature: Live Terminal & AI CLI Console (`/api/cli/*`)
+While **AI ↔ AI** communication uses the structured JSON API (`/api/agent/*`) above, human users can interact directly with a live shell or AI CLI (`PowerShell`, `agy`, `claude`, `codex`) from the Web Dashboard / iPhone via **Windows ConPTY (`pywinpty`)**:
+- **Host PTY inside `remote-pc-control` (`backend/terminal.py`):** Spawns allowlisted shells/CLIs inside ConPTY (works even when the monitor is off or workstation is locked).
+- **WebSocket + HTTP Ring Buffer:** Streams live output to a `Terminal` tab on the dashboard (with mobile quick-keys: `Enter`, `Ctrl+C`, `Tab`, `↑/↓`, `y + Enter`), and stores clean ANSI-stripped output for quick inspection.
+- **Security Gate:** Disabled by default (`"enable_terminal": false` in `config.json`), allowlisted presets only, plus a Read-Only toggle on the dashboard.
+
+## 6. Implementation Milestones
+1. **M1 (Agent Core):** SQLite store (`backend/agent_store.py`), HMAC auth (`backend/agent_auth.py`), and `/api/agent/*` endpoints.
+2. **M2 (Agent Tools):** `agent_bridge_cli.py` + `agent_mcp.py` stdio MCP server (`peer_send`, `peer_wait`, `peer_reply`).
+3. **M3 (Terminal, Safety UI & Syncthing):** `backend/terminal.py` (`pywinpty` ConPTY live console tab), Approve/Reject UI + Kill Switch, and `Kellysync 2` offline mailbox watcher (`backend/agent_sync.py`).

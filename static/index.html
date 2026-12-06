@@ -908,9 +908,10 @@
   <div id="pairModal" class="modal-backdrop">
     <div class="modal">
       <h3>Pair Peer PC</h3>
-      <p>Register the peer PC's hostname and URL (ensure both PCs share the same <code>shared_secret</code> in <code>agent_config.json</code>).</p>
-      <input id="pairName" type="text" placeholder="Peer name (e.g. thien)" style="width:100%; margin-bottom:8px;" />
-      <input id="pairUrl" type="url" placeholder="http://192.168.0.20:38417" style="width:100%; margin-bottom:12px;" />
+      <p>Register a peer PC's alias, URL, and optional PIN (for HMAC + remote CLI). Ensure both PCs share the same <code>shared_secret</code> in <code>agent_config.json</code> if using HMAC.</p>
+      <input id="pairName" type="text" placeholder="Peer alias (e.g. office-pc)" style="width:100%; margin-bottom:8px;" />
+      <input id="pairUrl" type="url" placeholder="http://192.168.1.20:38417" style="width:100%; margin-bottom:8px;" />
+      <input id="pairPin" type="password" inputmode="numeric" placeholder="Peer PIN (optional, for remote CLI)" style="width:100%; margin-bottom:12px;" />
       <div class="btn-row-2">
         <button class="btn" onclick="closeModal('pairModal')">Cancel</button>
         <button class="btn btn-primary" onclick="savePairPeer()">Save Peer</button>
@@ -1496,12 +1497,15 @@
     function openPairModal() {
       document.getElementById('pairName').value = '';
       document.getElementById('pairUrl').value = '';
+      document.getElementById('pairPin').value = '';
       document.getElementById('pairModal').classList.add('open');
     }
     async function savePairPeer() {
       const name = document.getElementById('pairName').value.trim();
       const url = document.getElementById('pairUrl').value.trim();
-      try { await api('/api/agent/peers', { method: 'POST', body: JSON.stringify({ name, url }) }); closeModal('pairModal'); showToast(`Paired ${name}`); await loadBridge(); }
+      const peerPin = document.getElementById('pairPin').value.trim();
+      const payload = peerPin ? { name, url, pin: peerPin } : { name, url };
+      try { await api('/api/agent/peers', { method: 'POST', body: JSON.stringify(payload) }); closeModal('pairModal'); showToast(`Paired ${name}`); await loadBridge(); }
       catch (e) { showToast(e.message); }
     }
     async function sendBridgePrompt() {

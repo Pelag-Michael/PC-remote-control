@@ -50,6 +50,7 @@ class AgentReplyRequest(BaseModel):
 class AgentPeerPairRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     url: str = Field(min_length=8, max_length=300)
+    pin: str | None = Field(default=None, max_length=32)
 
 
 class AgentPauseRequest(BaseModel):
@@ -93,13 +94,24 @@ def create_agent_router(
         secret = str(cfg.get("shared_secret", ""))
         cfg["shared_secret_preview"] = f"{secret[:6]}...{secret[-4:]}" if len(secret) > 10 else "***"
         cfg.pop("shared_secret", None)
+        raw_peers = cfg.get("peers") or {}
+        cfg["peers"] = {
+            k: {"url": str(v.get("url", "")), "has_pin": bool(v.get("pin"))}
+            for k, v in raw_peers.items()
+            if isinstance(v, dict)
+        }
         return cfg
 
     @router.post("/peers", dependencies=[Depends(verify_agent_access)])
     def pair_peer(body: AgentPeerPairRequest) -> dict[str, Any]:
         try:
-            cfg = store_provider().upsert_peer(body.name, body.url)
-            return {"status": "ok", "peers": cfg.get("peers", {})}
+            cfg = store_provider().upsert_peer(body.name, body.url, pin=body.pin)
+            safe_peers = {
+                k: {"url": str(v.get("url", "")), "has_pin": bool(v.get("pin"))}
+                for k, v in (cfg.get("peers") or {}).items()
+                if isinstance(v, dict)
+            }
+            return {"status": "ok", "peers": safe_peers}
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

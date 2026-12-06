@@ -1,4 +1,4 @@
-"""CLI client for local and cross-PC AI-to-AI Bridge interactions."""
+"""CLI client for local and cross-PC AI-to-AI Bridge and Remote CLI sessions."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from backend.agent_bridge import load_agent_config, save_agent_config
+from agent_mcp import cli_request
+from backend.agent_bridge import get_store, load_agent_config, save_agent_config
 from backend.config import load_config
 
 
@@ -28,9 +29,10 @@ def main() -> int:
 
     sub.add_parser("status", help="Show local agent config, peers, and shared secret")
 
-    p_pair = sub.add_parser("pair", help="Add/update a peer PC URL or set shared secret")
-    p_pair.add_argument("--name", required=True, help="Peer hostname/alias (e.g. thien)")
-    p_pair.add_argument("--url", required=True, help="Peer base URL (e.g. http://192.168.0.20:38417)")
+    p_pair = sub.add_parser("pair", help="Add/update a peer PC URL, optional PIN, or shared secret")
+    p_pair.add_argument("--name", required=True, help="Peer hostname/alias (e.g. office-pc)")
+    p_pair.add_argument("--url", required=True, help="Peer base URL (e.g. http://192.168.1.20:38417)")
+    p_pair.add_argument("--pin", help="Optional peer dashboard PIN for remote CLI")
     p_pair.add_argument("--secret", help="Optional shared HMAC secret (copied from primary PC)")
 
     p_send = sub.add_parser("send", help="Send a prompt/task to a configured peer")
@@ -53,6 +55,34 @@ def main() -> int:
 
     sub.add_parser("inbox", help="List recent jobs on this PC")
 
+    p_cpre = sub.add_parser("cli-presets", help="List available CLI presets on local or peer PC")
+    p_cpre.add_argument("--peer", default="local")
+
+    p_csess = sub.add_parser("cli-sessions", help="List open CLI sessions on local or peer PC")
+    p_csess.add_argument("--peer", default="local")
+
+    p_cstart = sub.add_parser("cli-start", help="Start a CLI session on local or peer PC")
+    p_cstart.add_argument("--peer", default="local")
+    p_cstart.add_argument("--preset", default="powershell")
+    p_cstart.add_argument("--cwd", default=None)
+
+    p_csend = sub.add_parser("cli-send", help="Send text or key to a CLI session")
+    p_csend.add_argument("session_id")
+    p_csend.add_argument("--peer", default="local")
+    p_csend.add_argument("--text", default="")
+    p_csend.add_argument("--key", choices=["enter", "ctrl_c", "tab", "esc", "up", "down", "backspace"])
+    p_csend.add_argument("--no-enter", action="store_true")
+
+    p_cread = sub.add_parser("cli-read", help="Read cleaned output from a CLI session")
+    p_cread.add_argument("session_id")
+    p_cread.add_argument("--peer", default="local")
+    p_cread.add_argument("--since", type=int, default=0)
+    p_cread.add_argument("--raw", action="store_true")
+
+    p_cclose = sub.add_parser("cli-close", help="Close a CLI session")
+    p_cclose.add_argument("session_id")
+    p_cclose.add_argument("--peer", default="local")
+
     args = parser.parse_args()
 
     if args.cmd == "status":
@@ -61,12 +91,41 @@ def main() -> int:
         return 0
 
     if args.cmd == "pair":
-        cfg = load_agent_config()
-        cfg.setdefault("peers", {})[args.name] = {"url": args.url.rstrip("/")}
+        get_store().upsert_peer(args.name, args.url, pin=args.pin)
         if args.secret:
+            cfg = load_agent_config()
             cfg["shared_secret"] = args.secret
-        save_agent_config(cfg)
+            save_agent_config(cfg)
         print(f"Paired peer '{args.name}' -> {args.url}")
+        return 0
+
+    if args.cmd.startswith("cli-"):
+        if args.cmd == "cli-presets":
+            res = cli_request(args.peer, "GET", "/api/cli/presets")
+        elif args.cmd == "cli-sessions":
+            res = cli_request(args.peer, "GET", "/api/cli/sessions")
+        elif args.cmd == "cli-start":
+            body = {"preset": args.preset}
+            if args.cwd:
+                body["cwd"] = args.cwd
+            res = cli_request(args.peer, "POST", "/api/cli/sessions", json_body=body)
+        elif args.cmd == "cli-send":
+            body = {"text": args.text, "enter": not args.no_enter}
+            if args.key:
+                body["key"] = args.key
+            res = cli_request(args.peer, "POST", f"/api/cli/sessions/{args.session_id}/input", json_body=body)
+        elif args.cmd == "cli-read":
+            res = cli_request(
+                args.peer,
+                "GET",
+                f"/api/cli/sessions/{args.session_id}/output",
+                params={"since": args.since, "clean": not args.raw},
+            )
+        elif args.cmd == "cli-close":
+            res = cli_request(args.peer, "DELETE", f"/api/cli/sessions/{args.session_id}")
+        else:
+            return 1
+        print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
     base = _base_url()

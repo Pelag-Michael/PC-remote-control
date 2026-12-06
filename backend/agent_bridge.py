@@ -17,6 +17,8 @@ from typing import Any
 
 import httpx
 
+from backend.config import load_config
+
 LOCAL_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "RemotePCControl"
 AGENT_DB_PATH = LOCAL_DIR / "agent_jobs.db"
 AGENT_CFG_PATH = LOCAL_DIR / "agent_config.json"
@@ -196,13 +198,19 @@ class AgentBridgeStore:
         save_agent_config(cfg, self.cfg_path)
         return cfg
 
-    def upsert_peer(self, name: str, url: str) -> dict[str, Any]:
+    def upsert_peer(self, name: str, url: str, pin: str | None = None) -> dict[str, Any]:
         clean_name = name.strip()
         clean_url = url.strip().rstrip("/")
         if not clean_name or not clean_url.startswith(("http://", "https://")):
             raise ValueError("Peer name and valid http/https URL are required.")
         cfg = load_agent_config(self.cfg_path)
-        cfg.setdefault("peers", {})[clean_name] = {"url": clean_url}
+        peers = cfg.setdefault("peers", {})
+        existing = peers.get(clean_name) if isinstance(peers.get(clean_name), dict) else {}
+        resolved_pin = existing.get("pin", "") if pin is None else pin.strip()
+        entry: dict[str, str] = {"url": clean_url}
+        if resolved_pin:
+            entry["pin"] = resolved_pin
+        peers[clean_name] = entry
         return save_agent_config(cfg, self.cfg_path)
 
     def create_job(
@@ -462,6 +470,32 @@ class AgentBridgeStore:
 
 
 _default_store: AgentBridgeStore | None = None
+
+
+def resolve_peer_connection(
+    peer: str | None = None,
+    local_port: int | None = None,
+    cfg_path: Path | None = None,
+) -> tuple[str, str, str]:
+    """Return (base_url, pin, shared_secret) for 'local' or a paired peer PC."""
+    agent_cfg = load_agent_config(cfg_path)
+    shared_secret = str(agent_cfg.get("shared_secret", ""))
+
+    if not peer or peer.strip().lower() in ("local", "self", "localhost"):
+        app_cfg = load_config()
+        port = local_port or app_cfg.port
+        return (f"http://127.0.0.1:{port}", app_cfg.pin, shared_secret)
+
+    peer_key = peer.strip()
+    peers = agent_cfg.get("peers") or {}
+    if peer_key not in peers:
+        raise LookupError(f"Peer '{peer_key}' is not configured.")
+    entry = peers[peer_key]
+    return (
+        str(entry["url"]).rstrip("/"),
+        str(entry.get("pin", "")),
+        shared_secret,
+    )
 
 
 def get_store() -> AgentBridgeStore:

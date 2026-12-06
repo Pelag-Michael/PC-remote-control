@@ -377,3 +377,86 @@ def test_outside_access_and_pin_update(tmp_path: Path) -> None:
             assert ok.status_code == 200
             assert ok.json()["pin_required"] is True
             assert json.loads(temp_cfg.read_text(encoding="utf-8"))["pin"] == "849201"
+
+
+def test_remote_cli_hmac_auth_and_mcp_tools(tmp_path: Path) -> None:
+    import agent_mcp
+    from backend.agent_bridge import resolve_peer_connection
+
+    tool_names = {t["name"] for t in agent_mcp.TOOLS}
+    for required in (
+        "remote_cli_presets",
+        "remote_cli_sessions",
+        "remote_cli_start",
+        "remote_cli_send",
+        "remote_cli_read",
+        "remote_cli_close",
+    ):
+        assert required in tool_names
+
+    cfg_path = tmp_path / "agent_cfg.json"
+    store = AgentBridgeStore(db_path=tmp_path / "jobs.db", cfg_path=cfg_path)
+    client = _client(pin="1234", enable_terminal=True, agent_store=store)
+
+    # Unauthenticated request to /api/cli/presets must return 401
+    assert client.get("/api/cli/presets").status_code == 401
+
+    secret = store.get_config()["shared_secret"]
+
+    # HMAC-signed requests succeed WITHOUT X-Pin
+    h_pre = sign_agent_headers("office-pc", b"", secret)
+    r_pre = client.get("/api/cli/presets", headers=h_pre)
+    assert r_pre.status_code == 200
+    assert any(p["id"] == "cmd" for p in r_pre.json()["presets"])
+
+    start_body = json.dumps({"preset": "cmd"}).encode("utf-8")
+    h_start = {"Content-Type": "application/json", **sign_agent_headers("office-pc", start_body, secret)}
+    r_start = client.post("/api/cli/sessions", content=start_body, headers=h_start)
+    assert r_start.status_code == 200
+    sid = r_start.json()["id"]
+
+    try:
+        in_body = json.dumps({"text": "echo HMAC_CLI_OK", "enter": True}).encode("utf-8")
+        h_in = {"Content-Type": "application/json", **sign_agent_headers("office-pc", in_body, secret)}
+        assert client.post(f"/api/cli/sessions/{sid}/input", content=in_body, headers=h_in).status_code == 200
+
+        collected = ""
+        seq = 0
+        for _ in range(15):
+            time.sleep(0.15)
+            h_out = sign_agent_headers("office-pc", b"", secret)
+            out = client.get(f"/api/cli/sessions/{sid}/output?since={seq}&clean=true", headers=h_out)
+            assert out.status_code == 200
+            collected += out.json()["text"]
+            seq = out.json()["seq"]
+            if "HMAC_CLI_OK" in collected:
+                break
+        assert "HMAC_CLI_OK" in collected
+    finally:
+        h_del = sign_agent_headers("office-pc", b"", secret)
+        assert client.delete(f"/api/cli/sessions/{sid}", headers=h_del).status_code == 200
+
+    # Peer PIN storage & masking in /api/agent/config
+    pin_hdr = {"X-Pin": "1234"}
+    pair_res = client.post(
+        "/api/agent/peers",
+        headers=pin_hdr,
+        json={"name": "office-pc", "url": "http://192.168.1.20:38417", "pin": "5678"},
+    )
+    assert pair_res.status_code == 200
+    assert pair_res.json()["peers"]["office-pc"] == {"url": "http://192.168.1.20:38417", "has_pin": True}
+
+    cfg_res = client.get("/api/agent/config", headers=pin_hdr)
+    assert cfg_res.status_code == 200
+    assert cfg_res.json()["peers"]["office-pc"] == {"url": "http://192.168.1.20:38417", "has_pin": True}
+    assert "pin" not in cfg_res.json()["peers"]["office-pc"]
+
+    # resolve_peer_connection handles both local and named peer
+    local_url, _, local_secret = resolve_peer_connection("local", local_port=38417, cfg_path=cfg_path)
+    assert local_url == "http://127.0.0.1:38417"
+    assert local_secret == secret
+
+    peer_url, peer_pin, peer_secret = resolve_peer_connection("office-pc", cfg_path=cfg_path)
+    assert peer_url == "http://192.168.1.20:38417"
+    assert peer_pin == "5678"
+    assert peer_secret == secret

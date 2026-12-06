@@ -43,7 +43,7 @@ _ensure_stdio_for_pythonw()
 
 import segno
 import uvicorn
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
@@ -161,6 +161,22 @@ def create_app(
             return
         if not hmac.compare_digest(x_pin, expected):
             raise HTTPException(status_code=401, detail="Invalid or missing PIN.")
+
+    async def verify_cli_access(
+        request: Request,
+        x_pin: str = Header(default=""),
+        x_agent_host: str = Header(default=""),
+        x_agent_timestamp: str = Header(default=""),
+        x_agent_nonce: str = Header(default=""),
+        x_agent_signature: str = Header(default=""),
+    ) -> None:
+        expected = application.state.config.pin
+        if not expected or (x_pin and hmac.compare_digest(x_pin, expected)):
+            return
+        body = await request.body()
+        if store.verify_hmac(x_agent_host, x_agent_timestamp, x_agent_nonce, x_agent_signature, body):
+            return
+        raise HTTPException(status_code=401, detail="Invalid or missing PIN.")
 
     def require_terminal_enabled() -> None:
         if not application.state.config.enable_terminal:
@@ -431,15 +447,15 @@ def create_app(
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     # --- M3: LIVE CONPTY TERMINAL & AI CLI CONSOLE ---
-    @application.get("/api/cli/presets", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    @application.get("/api/cli/presets", dependencies=[Depends(verify_cli_access), Depends(require_terminal_enabled)])
     def get_cli_presets() -> dict[str, object]:
         return {"presets": terminal.list_presets()}
 
-    @application.get("/api/cli/sessions", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    @application.get("/api/cli/sessions", dependencies=[Depends(verify_cli_access), Depends(require_terminal_enabled)])
     def get_cli_sessions() -> dict[str, object]:
         return {"sessions": terminal.list_sessions()}
 
-    @application.post("/api/cli/sessions", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    @application.post("/api/cli/sessions", dependencies=[Depends(verify_cli_access), Depends(require_terminal_enabled)])
     def create_cli_session(body: TerminalCreateRequest) -> dict[str, object]:
         try:
             return terminal.create_session(preset=body.preset, cwd=body.cwd)
@@ -450,7 +466,7 @@ def create_app(
         except RuntimeError as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
 
-    @application.get("/api/cli/sessions/{session_id}/output", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    @application.get("/api/cli/sessions/{session_id}/output", dependencies=[Depends(verify_cli_access), Depends(require_terminal_enabled)])
     def read_cli_output(
         session_id: str,
         since: int = Query(default=0, ge=0),
@@ -461,7 +477,7 @@ def create_app(
         except LookupError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    @application.post("/api/cli/sessions/{session_id}/input", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    @application.post("/api/cli/sessions/{session_id}/input", dependencies=[Depends(verify_cli_access), Depends(require_terminal_enabled)])
     def write_cli_input(session_id: str, body: TerminalInputRequest) -> dict[str, object]:
         try:
             return terminal.send_session_input(session_id, text=body.text, key=body.key, enter=body.enter)
@@ -472,14 +488,14 @@ def create_app(
         except (ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    @application.post("/api/cli/sessions/{session_id}/read-only", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    @application.post("/api/cli/sessions/{session_id}/read-only", dependencies=[Depends(verify_cli_access), Depends(require_terminal_enabled)])
     def toggle_cli_readonly(session_id: str, body: TerminalReadOnlyRequest) -> dict[str, object]:
         try:
             return terminal.set_session_read_only(session_id, body.read_only)
         except LookupError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    @application.delete("/api/cli/sessions/{session_id}", dependencies=[Depends(verify_pin), Depends(require_terminal_enabled)])
+    @application.delete("/api/cli/sessions/{session_id}", dependencies=[Depends(verify_cli_access), Depends(require_terminal_enabled)])
     def delete_cli_session(session_id: str) -> dict[str, str]:
         try:
             return terminal.close_session(session_id)

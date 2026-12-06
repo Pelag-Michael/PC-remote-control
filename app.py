@@ -55,6 +55,7 @@ from backend import (
     power,
     scenes,
     screen,
+    spotify,
     system_info,
     terminal,
     timer,
@@ -132,6 +133,20 @@ class TerminalReadOnlyRequest(BaseModel):
 
 class UpdatePinRequest(BaseModel):
     pin: str = Field(max_length=32)
+
+
+class SpotifyOfflineRequest(BaseModel):
+    enabled: bool
+
+
+class SpotifyPlayRequest(BaseModel):
+    id: str | None = None
+    uri: str | None = None
+
+
+class SpotifyLibraryRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    uri: str = Field(min_length=5, max_length=500)
 
 
 def _execute_timer_action(action: timer.TimerAction) -> None:
@@ -516,6 +531,47 @@ def create_app(
         updated = save_pin(new_pin)
         application.state.config = updated
         return {"status": "ok", "pin_required": bool(updated.pin)}
+
+    # --- ZERO-SETUP LOCAL SPOTIFY CONTROLLER ---
+    @application.get("/api/spotify", dependencies=[Depends(verify_pin)])
+    def read_spotify_status() -> dict[str, object]:
+        return spotify.get_spotify_status()
+
+    @application.post("/api/spotify/offline", dependencies=[Depends(verify_pin)])
+    def toggle_spotify_offline(body: SpotifyOfflineRequest) -> dict[str, object]:
+        try:
+            return spotify.set_offline_mode(body.enabled)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.post("/api/spotify/play", dependencies=[Depends(verify_pin)])
+    def play_spotify_item(body: SpotifyPlayRequest) -> dict[str, str]:
+        try:
+            return spotify.play_spotify(item_id=body.id, uri=body.uri)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.post("/api/spotify/library", dependencies=[Depends(verify_pin)])
+    def add_spotify_item(body: SpotifyLibraryRequest) -> dict[str, object]:
+        try:
+            return {"status": "ok", "library": spotify.add_library_item(body.name, body.uri)}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @application.delete("/api/spotify/library/{item_id}", dependencies=[Depends(verify_pin)])
+    def remove_spotify_item(item_id: str) -> dict[str, object]:
+        try:
+            return {"status": "ok", "library": spotify.remove_library_item(item_id)}
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return application
 

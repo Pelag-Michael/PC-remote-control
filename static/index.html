@@ -293,6 +293,22 @@
     .disk-row { padding: 9px 0; border-bottom: 1px solid var(--line); }
     .disk-row:last-child { border-bottom: none; padding-bottom: 0; }
 
+    /* Collapsible Accordion Cards */
+    details.accordion { padding: 0; overflow: hidden; }
+    details.accordion > summary {
+      padding: 13px 15px; cursor: pointer; list-style: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      user-select: none;
+    }
+    details.accordion > summary::-webkit-details-marker { display: none; }
+    details.accordion > summary:hover { background: rgba(255, 255, 255, 0.02); }
+    .acc-left { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 600; }
+    .acc-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    svg.chevron { transition: transform 0.18s ease; color: var(--muted); }
+    details.accordion[open] svg.chevron { transform: rotate(180deg); }
+    .acc-body { padding: 12px 15px 15px; border-top: 1px solid var(--line); }
+    .spotify-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+
     .screen-preview {
       width: 100%; border-radius: 9px; border: 1px solid var(--line);
       background: var(--nav); display: block; min-height: 160px; object-fit: contain;
@@ -439,36 +455,13 @@
         </div>
         <div id="masterVolText" class="vol-readout">--%</div>
         <input id="masterSlider" class="slider" type="range" min="0" max="100" value="50" />
-        <div class="btn-row-4">
+        <div class="btn-row-4" style="margin-bottom:10px;">
           <button class="btn" onclick="stepVolume(-10)">-10%</button>
           <button class="btn" onclick="stepVolume(-5)">-5%</button>
           <button class="btn" onclick="stepVolume(5)">+5%</button>
           <button class="btn" onclick="stepVolume(10)">+10%</button>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-            Output Device
-          </h2>
-          <button class="pill-btn" onclick="loadAudio()">Refresh</button>
-        </div>
-        <div id="outputDevicesList" class="device-list">
-          <span class="muted-note">Loading output devices...</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">
-            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
-            Media &amp; Sleep Timer
-          </h2>
-          <span id="timerBadge" class="m-tag" style="display:none;">--</span>
-        </div>
-        <div class="btn-row-3" style="margin-bottom:10px;">
+        <div class="btn-row-3">
           <button class="btn" onclick="sendMedia('prev')">
             <svg class="ico" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
             <span>Prev</span>
@@ -482,33 +475,104 @@
             <svg class="ico" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
           </button>
         </div>
-        <div class="input-row" style="margin-bottom:0;">
-          <select id="timerAction">
-            <option value="mute">Mute Audio</option>
-            <option value="pause">Pause Media</option>
-            <option value="screen_off">Display Off</option>
-            <option value="sleep">Sleep PC</option>
-          </select>
-          <button class="pill-btn" onclick="setSleepTimer(15)">15m</button>
-          <button class="pill-btn" onclick="setSleepTimer(30)">30m</button>
-          <button class="pill-btn" onclick="setSleepTimer(60)">60m</button>
-          <button id="cancelTimerBtn" class="pill-btn" style="display:none;" onclick="cancelSleepTimer()">Cancel</button>
-        </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">
-            <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-            App Mixer
-          </h2>
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+            <span>Output Device</span>
+          </span>
+          <span class="acc-right">
+            <span id="outputSummaryTag" class="m-tag">--</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <div id="outputDevicesList" class="device-list">
+            <span class="muted-note">Loading output devices...</span>
+          </div>
         </div>
-        <div id="sessionsList" class="empty-text">Loading active audio sessions...</div>
-      </div>
+      </details>
+
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Sleep Timer</span>
+          </span>
+          <span class="acc-right">
+            <span id="timerBadge" class="m-tag">Off</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <div class="input-row" style="margin-bottom:0;">
+            <select id="timerAction">
+              <option value="mute">Mute Audio</option>
+              <option value="pause">Pause Media</option>
+              <option value="screen_off">Display Off</option>
+              <option value="sleep">Sleep PC</option>
+            </select>
+            <button class="pill-btn" onclick="setSleepTimer(15)">15m</button>
+            <button class="pill-btn" onclick="setSleepTimer(30)">30m</button>
+            <button class="pill-btn" onclick="setSleepTimer(60)">60m</button>
+            <button id="cancelTimerBtn" class="pill-btn" style="display:none;" onclick="cancelSleepTimer()">Cancel</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
+            <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <span>App Mixer</span>
+          </span>
+          <span class="acc-right">
+            <span id="mixerCountTag" class="m-tag">0 active</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <div id="sessionsList" class="empty-text">Loading active audio sessions...</div>
+        </div>
+      </details>
     </section>
 
-    <!-- TAB 2: APPS, SCENES & CLIPBOARD (M1 + M3) -->
+    <!-- TAB 2: APPS, SPOTIFY, SCENES & CLIPBOARD -->
     <section id="tab-apps" class="tab-panel">
+      <!-- SPOTIFY CONTROLLER: ONLY VISIBLE WHEN SPOTIFY IS RUNNING -->
+      <div id="spotifyCard" class="card" style="display:none;">
+        <div class="card-head">
+          <div style="min-width:0;">
+            <div class="eyebrow">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span>Spotify Active</span>
+            </div>
+            <h2 id="spotifyNowPlaying" class="card-title spotify-sub" style="display:block;">Running</h2>
+          </div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button id="spotifyOfflineBtn" class="pill-btn" onclick="confirmToggleSpotifyOffline()">Offline: OFF</button>
+            <button class="pill-btn" onclick="openAddSpotifyModal()">+ Add</button>
+          </div>
+        </div>
+        <div class="btn-row-3" style="margin-bottom:10px;">
+          <button class="btn" style="min-height:34px;" onclick="sendMedia('prev')">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+            <span>Prev</span>
+          </button>
+          <button class="btn btn-primary" style="min-height:34px;" onclick="sendMedia('play_pause')">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="6 4 14 12 6 20 6 4"/><line x1="17" y1="5" x2="17" y2="19"/></svg>
+            <span>Play / Pause</span>
+          </button>
+          <button class="btn" style="min-height:34px;" onclick="sendMedia('next')">
+            <span>Next</span>
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          </button>
+        </div>
+        <div id="spotifyLibGrid" class="app-grid"></div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <div>
@@ -525,58 +589,85 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
             <svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            One-Tap Scenes
-          </h2>
+            <span>One-Tap Scenes</span>
+          </span>
+          <span class="acc-right">
+            <span class="m-tag">4 scenes</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <div id="scenesGrid" class="app-grid">
+            <div class="empty-text">Loading scenes...</div>
+          </div>
         </div>
-        <div id="scenesGrid" class="app-grid">
-          <div class="empty-text">Loading scenes...</div>
-        </div>
-      </div>
+      </details>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
             <svg class="ico" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
-            Clipboard Sync
-          </h2>
-          <button class="pill-btn" onclick="pullClipboard()">Read PC</button>
+            <span>Clipboard Sync</span>
+          </span>
+          <span class="acc-right">
+            <span class="m-tag">PC ↔ Phone</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <textarea id="clipboardInput" placeholder="Paste text to push to PC clipboard, or tap Read PC..."></textarea>
+          <div class="btn-row-3" style="margin-top:8px;">
+            <button class="btn" onclick="pullClipboard()">Read PC</button>
+            <button class="btn" onclick="copyFromBox()">Copy Here</button>
+            <button class="btn btn-primary" onclick="pushClipboard()">Push to PC</button>
+          </div>
         </div>
-        <textarea id="clipboardInput" placeholder="Paste text to push to PC clipboard, or tap Read PC..."></textarea>
-        <div class="btn-row-2" style="margin-top:8px;">
-          <button class="btn" onclick="copyFromBox()">Copy Here</button>
-          <button class="btn btn-primary" onclick="pushClipboard()">Push to PC</button>
-        </div>
-      </div>
+      </details>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
             <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            Open URL on PC
-          </h2>
+            <span>Open URL on PC</span>
+          </span>
+          <span class="acc-right">
+            <span class="m-tag">Browser</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <div class="input-row" style="margin-bottom:0;">
+            <input id="openUrlInput" type="url" placeholder="https://youtube.com/..." />
+            <button class="btn btn-primary" onclick="sendOpenUrl()">Open</button>
+          </div>
         </div>
-        <div class="input-row" style="margin-bottom:0;">
-          <input id="openUrlInput" type="url" placeholder="https://youtube.com/..." />
-          <button class="btn btn-primary" onclick="sendOpenUrl()">Open</button>
-        </div>
-      </div>
+      </details>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Start Menu Apps</h2>
-          <button class="pill-btn" onclick="loadApps()">Scan</button>
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Start Menu Apps</span>
+          </span>
+          <span class="acc-right">
+            <span class="m-tag">Browse</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <div class="input-row">
+            <input id="appSearch" type="text" placeholder="Search installed apps..." oninput="debouncedLoadApps()" />
+            <button class="pill-btn" onclick="loadApps()">Scan</button>
+          </div>
+          <div id="discoveredAppsList" class="discovered-list">
+            <div class="empty-text">Scanning Windows Start Menu...</div>
+          </div>
         </div>
-        <div class="input-row">
-          <input id="appSearch" type="text" placeholder="Search installed apps..." oninput="debouncedLoadApps()" />
-        </div>
-        <div id="discoveredAppsList" class="discovered-list">
-          <div class="empty-text">Scanning Windows Start Menu...</div>
-        </div>
-      </div>
+      </details>
     </section>
 
     <!-- TAB 3: CLI & AI BRIDGE (M3) -->
@@ -714,10 +805,21 @@
           <div class="progress"><div id="gpuBar" style="width:0%"></div></div>
         </div>
 
-        <div class="card">
-          <div class="card-head"><h2 class="card-title">Storage</h2></div>
-          <div id="disksList" class="empty-text">Loading drives...</div>
-        </div>
+        <details class="card accordion">
+          <summary>
+            <span class="acc-left">
+              <svg class="ico" viewBox="0 0 24 24"><line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+              <span>Storage</span>
+            </span>
+            <span class="acc-right">
+              <span id="diskSummaryTag" class="m-tag">--</span>
+              <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </summary>
+          <div class="acc-body">
+            <div id="disksList" class="empty-text">Loading drives...</div>
+          </div>
+        </details>
       </div>
 
       <!-- TASKS -->
@@ -819,37 +921,50 @@
         </div>
       </div>
 
-      <!-- M4: OUTSIDE ACCESS ONLY -->
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <div class="eyebrow">Milestone 4 · Outside Access</div>
-            <h2 class="card-title">4G / Remote Mesh (Tailscale)</h2>
+      <!-- M4: OUTSIDE ACCESS ONLY (COLLAPSED BY DEFAULT) -->
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Outside Access (Tailscale)</span>
+          </span>
+          <span class="acc-right">
+            <span id="outsideBadge" class="m-tag">Checking...</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <div id="outsideBody" class="muted-note">Checking Tailscale &amp; PIN security...</div>
+          <div id="outsideUrlWrap" style="display:none; margin-top:10px;">
+            <div class="url-pill">
+              <span id="outsideUrlText">http://...</span>
+              <button class="pill-btn" onclick="copyText(currentOutsideUrl, 'Copied Tailscale URL')">Copy</button>
+            </div>
+            <div style="display:flex; justify-content:center; margin-top:8px;">
+              <div class="qr-box"><img id="outsideQrImg" alt="Outside QR" /></div>
+            </div>
           </div>
-          <span id="outsideBadge" class="m-tag">Checking...</span>
         </div>
-        <div id="outsideBody" class="muted-note">Checking Tailscale &amp; PIN security...</div>
-        <div id="outsideUrlWrap" style="display:none; margin-top:10px;">
-          <div class="url-pill">
-            <span id="outsideUrlText">http://...</span>
-            <button class="pill-btn" onclick="copyText(currentOutsideUrl, 'Copied Tailscale URL')">Copy</button>
-          </div>
-          <div style="display:flex; justify-content:center; margin-top:8px;">
-            <div class="qr-box"><img id="outsideQrImg" alt="Outside QR" /></div>
-          </div>
-        </div>
-      </div>
+      </details>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Security Hardening (PIN)</h2>
-          <span id="pinStrengthTag" class="m-tag">--</span>
+      <details class="card accordion">
+        <summary>
+          <span class="acc-left">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Security Hardening (PIN)</span>
+          </span>
+          <span class="acc-right">
+            <span id="pinStrengthTag" class="m-tag">--</span>
+            <svg class="ico ico-sm chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </summary>
+        <div class="acc-body">
+          <div class="input-row" style="margin-bottom:0;">
+            <input id="newPinInput" type="password" inputmode="numeric" placeholder="New strong PIN (min 4 chars)..." />
+            <button class="btn btn-primary" onclick="updateServerPin()">Update PIN</button>
+          </div>
         </div>
-        <div class="input-row" style="margin-bottom:0;">
-          <input id="newPinInput" type="password" inputmode="numeric" placeholder="New strong PIN (min 4 chars)..." />
-          <button class="btn btn-primary" onclick="updateServerPin()">Update PIN</button>
-        </div>
-      </div>
+      </details>
     </section>
   </div>
 
@@ -881,11 +996,26 @@
   <div id="pinModal" class="modal-backdrop">
     <div class="modal">
       <h3>Access PIN</h3>
-      <p>Enter the PIN configured in <code>config.json</code> (default: <code>1234</code>). Saved locally on this device.</p>
-      <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN..." style="width:100%; margin-bottom:12px;" />
+      <p>Enter the PIN configured on this PC (<code>local_config.json</code> or <code>config.json</code>, default: <code>1234</code>). Saved locally on this device.</p>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN..." style="width:100%; margin-bottom:8px;" onkeydown="if(event.key==='Enter')savePin()" />
+      <div id="pinError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
       <div class="btn-row-2">
         <button class="btn" onclick="closeModal('pinModal')">Close</button>
-        <button class="btn btn-primary" onclick="savePin()">Save PIN</button>
+        <button id="savePinBtn" class="btn btn-primary" onclick="savePin()">Save PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD SPOTIFY MODAL -->
+  <div id="addSpotifyModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Add Spotify Item</h3>
+      <p>Paste a Spotify playlist, album, or track link (<code>open.spotify.com/...</code> or <code>spotify:...</code>).</p>
+      <input id="spotifyItemName" type="text" placeholder="Display name (e.g. Chill Mix)" style="width:100%; margin-bottom:8px;" />
+      <input id="spotifyItemUri" type="text" placeholder="https://open.spotify.com/playlist/..." style="width:100%; margin-bottom:12px;" />
+      <div class="btn-row-2">
+        <button class="btn" onclick="closeModal('addSpotifyModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSpotifyItem()">Save</button>
       </div>
     </div>
   </div>
@@ -946,6 +1076,7 @@
     let pendingConfirmFn = null;
     let currentIphoneUrl = '';
     let currentOutsideUrl = '';
+    let spotifyOfflineEnabled = false;
     let activeCliId = null;
     let activeCliSeq = 0;
     let lastScreenshotUrl = null;
@@ -953,6 +1084,7 @@
     const ICON_VOL_ON = '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
     const ICON_VOL_OFF = '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
     const ICON_PLAY_SM = '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="6 4 19 12 6 20 6 4"/></svg>';
+    const ICON_MUSIC_SM = '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
     const ICON_GLOBE_SM = '<svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
     const ICON_X_SM = '<svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
@@ -989,7 +1121,7 @@
       if (pin) headers['X-Pin'] = pin;
       const res = await fetch(path, Object.assign({}, options, { headers }));
       if (res.status === 401) {
-        openPinModal();
+        openPinModal(pin ? 'Saved PIN was rejected by the server (401). Please enter the current PIN.' : '');
         throw new Error('Invalid or missing PIN');
       }
       const data = await res.json().catch(() => ({}));
@@ -1060,7 +1192,7 @@
 
     function refreshCurrentTab() {
       if (currentTab === 'audio') loadAudio();
-      else if (currentTab === 'apps') { loadApps(); loadScenes(); }
+      else if (currentTab === 'apps') { loadSpotify(); loadApps(); loadScenes(); }
       else if (currentTab === 'cli') {
         if (cliView === 'term') loadCliInit();
         else loadBridge();
@@ -1108,6 +1240,9 @@
 
     function renderOutputDevices(devices) {
       const wrap = document.getElementById('outputDevicesList');
+      const tag = document.getElementById('outputSummaryTag');
+      const activeDev = devices.find(d => d.default);
+      tag.textContent = activeDev ? activeDev.name.replace(/\s*\(.*?\)\s*/g, '').slice(0, 18) : (devices.length ? `${devices.length} devices` : 'None');
       if (!devices.length) {
         wrap.innerHTML = '<span class="muted-note">No active playback devices detected.</span>';
         return;
@@ -1131,15 +1266,15 @@
       const badge = document.getElementById('timerBadge');
       const cancelBtn = document.getElementById('cancelTimerBtn');
       if (!t || !t.active) {
-        badge.style.display = 'none';
+        badge.textContent = 'Off';
+        badge.className = 'm-tag';
         cancelBtn.style.display = 'none';
         return;
       }
       const mins = Math.floor(t.remaining_seconds / 60);
       const secs = String(t.remaining_seconds % 60).padStart(2, '0');
-      badge.textContent = `${t.action} in ${mins}:${secs}`;
+      badge.textContent = `${t.action} ${mins}:${secs}`;
       badge.className = 'm-tag done';
-      badge.style.display = 'inline-block';
       cancelBtn.style.display = 'inline-flex';
     }
 
@@ -1162,6 +1297,8 @@
 
     function renderSessions(sessions) {
       const wrap = document.getElementById('sessionsList');
+      const tag = document.getElementById('mixerCountTag');
+      tag.textContent = `${sessions.length} active`;
       if (!sessions.length) {
         wrap.innerHTML = '<div class="empty-text">No active audio sessions found.</div>';
         return;
@@ -1218,6 +1355,87 @@
     async function sendMedia(action) {
       try { const res = await api('/api/audio/media', { method: 'POST', body: JSON.stringify({ action }) }); showToast(res.message || 'Done'); }
       catch (e) { showToast(e.message); }
+    }
+
+    // --- SPOTIFY ZERO-SETUP CONTROLLER (VISIBLE ONLY WHEN RUNNING) ---
+    async function loadSpotify() {
+      try {
+        const d = await api('/api/spotify');
+        const card = document.getElementById('spotifyCard');
+        if (!d.running) {
+          card.style.display = 'none';
+          return;
+        }
+        card.style.display = 'block';
+        document.getElementById('spotifyNowPlaying').textContent = d.now_playing ? `Now playing: ${d.now_playing}` : 'Running';
+        spotifyOfflineEnabled = Boolean(d.offline_mode);
+        const offBtn = document.getElementById('spotifyOfflineBtn');
+        offBtn.textContent = spotifyOfflineEnabled ? 'Offline: ON' : 'Offline: OFF';
+        offBtn.classList.toggle('active', spotifyOfflineEnabled);
+        offBtn.disabled = !d.offline_supported;
+        renderSpotifyLibrary(d.library || []);
+      } catch {}
+    }
+
+    function renderSpotifyLibrary(items) {
+      const grid = document.getElementById('spotifyLibGrid');
+      grid.innerHTML = items.map(item => `
+        <div class="app-tile">
+          <button class="app-launch-area" onclick="playSpotifyItem('${escapeAttr(item.id)}')">
+            <span class="app-icon-badge">${ICON_MUSIC_SM}</span>
+            <span class="app-name">${escapeHtml(item.name)}</span>
+          </button>
+          ${item.builtin ? '' : `<button class="icon-x" title="Remove" onclick="removeSpotifyItem('${escapeAttr(item.id)}')">${ICON_X_SM}</button>`}
+        </div>
+      `).join('');
+    }
+
+    async function playSpotifyItem(id) {
+      try {
+        const r = await api('/api/spotify/play', { method: 'POST', body: JSON.stringify({ id }) });
+        showToast(r.message);
+        setTimeout(loadSpotify, 600);
+      } catch (e) { showToast(e.message); }
+    }
+
+    function confirmToggleSpotifyOffline() {
+      const nextState = !spotifyOfflineEnabled;
+      openConfirm(
+        nextState ? 'Enable Spotify Offline Mode?' : 'Disable Spotify Offline Mode?',
+        `Spotify will briefly restart (~2s) to ${nextState ? 'enable' : 'disable'} Offline Mode.`,
+        async () => {
+          const r = await api('/api/spotify/offline', { method: 'POST', body: JSON.stringify({ enabled: nextState }) });
+          showToast(r.offline_mode ? 'Spotify Offline Mode ON' : 'Spotify Offline Mode OFF');
+          await loadSpotify();
+        }
+      );
+    }
+
+    function openAddSpotifyModal() {
+      document.getElementById('spotifyItemName').value = '';
+      document.getElementById('spotifyItemUri').value = '';
+      document.getElementById('addSpotifyModal').classList.add('open');
+      setTimeout(() => document.getElementById('spotifyItemName').focus(), 80);
+    }
+
+    async function saveSpotifyItem() {
+      const name = document.getElementById('spotifyItemName').value.trim();
+      const uri = document.getElementById('spotifyItemUri').value.trim();
+      if (!name || !uri) return showToast('Name and Spotify link/URI required');
+      try {
+        await api('/api/spotify/library', { method: 'POST', body: JSON.stringify({ name, uri }) });
+        closeModal('addSpotifyModal');
+        showToast(`Added ${name}`);
+        await loadSpotify();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function removeSpotifyItem(id) {
+      try {
+        await api(`/api/spotify/library/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast('Removed from Spotify library');
+        await loadSpotify();
+      } catch (e) { showToast(e.message); }
     }
 
     // --- APPS, SCENES, CLIPBOARD ---
@@ -1556,7 +1774,9 @@
           document.getElementById('gpuBar').style.width = `${d.gpu.util_percent}%`;
         } else gpuCard.style.display = 'none';
 
-        document.getElementById('disksList').innerHTML = (d.disks || []).map(disk => `
+        const disks = d.disks || [];
+        document.getElementById('diskSummaryTag').textContent = `${disks.length} drive${disks.length === 1 ? '' : 's'}`;
+        document.getElementById('disksList').innerHTML = disks.map(disk => `
           <div class="disk-row">
             <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:500;">
               <span>${escapeHtml(disk.mount)}</span>
@@ -1723,19 +1943,61 @@
     }
 
     // --- MODALS ---
-    function openPinModal() {
-      document.getElementById('pinInput').value = pin;
-      document.getElementById('pinModal').classList.add('open');
-      setTimeout(() => document.getElementById('pinInput').focus(), 80);
+    function openPinModal(errorMsg = '') {
+      const modal = document.getElementById('pinModal');
+      const input = document.getElementById('pinInput');
+      const errEl = document.getElementById('pinError');
+      if (!modal.classList.contains('open')) {
+        input.value = pin;
+      }
+      if (errorMsg) {
+        errEl.textContent = errorMsg;
+        errEl.style.display = 'block';
+      } else if (!modal.classList.contains('open')) {
+        errEl.textContent = '';
+        errEl.style.display = 'none';
+      }
+      modal.classList.add('open');
+      setTimeout(() => { input.focus(); input.select(); }, 80);
     }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-    function savePin() {
-      pin = document.getElementById('pinInput').value.trim();
-      localStorage.setItem('rpc_pin', pin);
-      closeModal('pinModal');
-      showToast('PIN saved');
-      loadHeaderInfo();
-      refreshCurrentTab();
+    async function savePin() {
+      const input = document.getElementById('pinInput');
+      const errEl = document.getElementById('pinError');
+      const btn = document.getElementById('savePinBtn');
+      const candidate = input.value.trim();
+      btn.disabled = true;
+      errEl.style.display = 'none';
+      try {
+        const res = await fetch('/api/performance', {
+          headers: candidate ? { 'X-Pin': candidate } : {},
+        });
+        if (res.status === 401) {
+          errEl.textContent = 'Incorrect PIN. Please check the PIN set on this PC (default: 1234).';
+          errEl.style.display = 'block';
+          input.focus();
+          input.select();
+          return;
+        }
+        if (!res.ok) {
+          errEl.textContent = `Server error (${res.status}).`;
+          errEl.style.display = 'block';
+          return;
+        }
+        pin = candidate;
+        localStorage.setItem('rpc_pin', pin);
+        errEl.textContent = '';
+        errEl.style.display = 'none';
+        closeModal('pinModal');
+        showToast('PIN verified');
+        loadHeaderInfo();
+        refreshCurrentTab();
+      } catch (e) {
+        errEl.textContent = 'Cannot reach server. Make sure Remote PC Control is running.';
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+      }
     }
     function openConfirm(title, msg, fn) {
       document.getElementById('confirmTitle').textContent = title;
@@ -1771,6 +2033,7 @@
       if (document.hidden) return;
       if (document.querySelector('.modal-backdrop.open')) return;
       if (currentTab === 'audio' && !sliderDragging) loadAudio();
+      else if (currentTab === 'apps') loadSpotify();
       else if (currentTab === 'system') {
         if (systemView === 'perf') loadPerf();
         else if (systemView === 'tasks' && document.activeElement?.id !== 'taskSearch') loadTasks();

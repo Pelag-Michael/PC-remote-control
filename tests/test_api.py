@@ -460,3 +460,84 @@ def test_remote_cli_hmac_auth_and_mcp_tools(tmp_path: Path) -> None:
     assert peer_url == "http://192.168.1.20:38417"
     assert peer_pin == "5678"
     assert peer_secret == secret
+
+
+def test_local_config_pin_overlay_and_save(tmp_path: Path) -> None:
+    from backend import config as cfg_mod
+
+    shared_cfg = tmp_path / "config.json"
+    local_cfg = tmp_path / "local_config.json"
+    shared_cfg.write_text(json.dumps({"port": 38417, "pin": "1234"}), encoding="utf-8")
+
+    with patch.object(cfg_mod, "CONFIG_PATH", shared_cfg), patch.object(
+        cfg_mod, "LOCAL_CONFIG_PATH", local_cfg
+    ):
+        assert cfg_mod.load_config().pin == "1234"
+        updated = cfg_mod.save_pin("654321")
+        assert updated.pin == "654321"
+        assert cfg_mod.load_config().pin == "654321"
+        assert json.loads(shared_cfg.read_text(encoding="utf-8"))["pin"] == "1234"
+        assert json.loads(local_cfg.read_text(encoding="utf-8"))["pin"] == "654321"
+
+
+def test_spotify_uri_prefs_library_and_endpoints(tmp_path: Path) -> None:
+    import pytest
+    from backend import spotify as sp_mod
+
+    assert (
+        sp_mod.normalize_spotify_uri("https://open.spotify.com/playlist/abc123?si=xyz")
+        == "spotify:playlist:abc123"
+    )
+    assert (
+        sp_mod.normalize_spotify_uri("https://open.spotify.com/intl-vi/track/xyz789")
+        == "spotify:track:xyz789"
+    )
+    assert sp_mod.normalize_spotify_uri("spotify:collection:tracks") == "spotify:collection:tracks"
+    with pytest.raises(ValueError):
+        sp_mod.normalize_spotify_uri("https://example.com/not-spotify")
+
+    prefs = tmp_path / "prefs"
+    prefs.write_text("app.player.volume=80\noffline.mode=false\n", encoding="utf-8")
+    assert sp_mod.read_offline_mode(prefs) is False
+
+    lib_file = tmp_path / "spotify.json"
+    with patch("backend.spotify.is_spotify_running", return_value=True), patch(
+        "backend.spotify.get_now_playing", return_value="Nujabes - Feather"
+    ):
+        st_on = sp_mod.set_offline_mode(True, prefs_path=prefs, restart=False, library_file=lib_file)
+        assert st_on["offline_mode"] is True
+        assert "app.player.volume=80" in prefs.read_text(encoding="utf-8")
+
+        st_off = sp_mod.set_offline_mode(False, prefs_path=prefs, restart=False, library_file=lib_file)
+        assert st_off["offline_mode"] is False
+
+    client = _client(pin="1234")
+    pin_hdr = {"X-Pin": "1234"}
+    with patch.object(sp_mod, "SPOTIFY_LIB_FILE", lib_file), patch(
+        "backend.spotify.is_spotify_running", return_value=True
+    ), patch("backend.spotify.get_now_playing", return_value="Nujabes - Feather"), patch(
+        "backend.spotify.find_user_prefs_file", return_value=prefs
+    ), patch("backend.spotify.os.startfile") as mock_start:
+        status = client.get("/api/spotify", headers=pin_hdr)
+        assert status.status_code == 200
+        sdata = status.json()
+        assert sdata["running"] is True
+        assert sdata["now_playing"] == "Nujabes - Feather"
+        assert sdata["offline_supported"] is True
+
+        added = client.post(
+            "/api/spotify/library",
+            headers=pin_hdr,
+            json={"name": "Chill Mix", "uri": "https://open.spotify.com/playlist/37i9dQZF1DX4WYpdgoIcn6"},
+        )
+        assert added.status_code == 200
+        chill = next(x for x in added.json()["library"] if x["name"] == "Chill Mix")
+
+        played = client.post("/api/spotify/play", headers=pin_hdr, json={"id": chill["id"]})
+        assert played.status_code == 200
+        mock_start.assert_called_once_with("spotify:playlist:37i9dQZF1DX4WYpdgoIcn6")
+
+        assert client.delete("/api/spotify/library/builtin_liked", headers=pin_hdr).status_code == 400
+        removed = client.delete(f"/api/spotify/library/{chill['id']}", headers=pin_hdr)
+        assert removed.status_code == 200
+        assert all(x["id"] != chill["id"] for x in removed.json()["library"])

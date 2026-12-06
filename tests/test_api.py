@@ -496,20 +496,36 @@ def test_spotify_uri_prefs_library_and_endpoints(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         sp_mod.normalize_spotify_uri("https://example.com/not-spotify")
 
-    prefs = tmp_path / "prefs"
+    sp_dir = tmp_path / "Spotify"
+    user_dir = sp_dir / "Users" / "u1-user"
+    user_dir.mkdir(parents=True)
+    top_prefs = sp_dir / "prefs"
+    prefs = user_dir / "prefs"
+    top_prefs.write_text("app.force-offline-mode=true\n", encoding="utf-8")
     prefs.write_text("app.player.volume=80\noffline.mode=false\n", encoding="utf-8")
-    assert sp_mod.read_offline_mode(prefs) is False
+    assert sp_mod.read_offline_mode(prefs) is True
 
     lib_file = tmp_path / "spotify.json"
     with patch("backend.spotify.is_spotify_running", return_value=True), patch(
         "backend.spotify.get_now_playing", return_value="Nujabes - Feather"
     ):
-        st_on = sp_mod.set_offline_mode(True, prefs_path=prefs, restart=False, library_file=lib_file)
-        assert st_on["offline_mode"] is True
-        assert "app.player.volume=80" in prefs.read_text(encoding="utf-8")
-
         st_off = sp_mod.set_offline_mode(False, prefs_path=prefs, restart=False, library_file=lib_file)
         assert st_off["offline_mode"] is False
+        assert "app.force-offline-mode=false" in top_prefs.read_text(encoding="utf-8")
+        assert "offline.mode=false" in prefs.read_text(encoding="utf-8")
+        assert "app.player.volume=80" in prefs.read_text(encoding="utf-8")
+
+        with patch("backend.spotify._stop_spotify_processes") as mock_stop, patch(
+            "backend.spotify.os.startfile"
+        ) as mock_relaunch:
+            st_noop = sp_mod.set_offline_mode(False, prefs_path=prefs, restart=True, library_file=lib_file)
+            assert st_noop["offline_mode"] is False
+            mock_stop.assert_not_called()
+            mock_relaunch.assert_not_called()
+
+        st_on = sp_mod.set_offline_mode(True, prefs_path=prefs, restart=False, library_file=lib_file)
+        assert st_on["offline_mode"] is True
+        assert "app.force-offline-mode=true" in top_prefs.read_text(encoding="utf-8")
 
     client = _client(pin="1234")
     pin_hdr = {"X-Pin": "1234"}

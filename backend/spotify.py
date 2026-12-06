@@ -137,32 +137,46 @@ def find_user_prefs_file(base_dirs: list[Path] | None = None) -> Path | None:
     return candidates[0]
 
 
-def read_offline_mode(prefs_path: Path | None) -> bool:
-    """Read offline.mode boolean from a Spotify prefs file."""
-    if prefs_path is None or not prefs_path.exists():
-        return False
+def _top_prefs_for(prefs_path: Path | None) -> Path | None:
+    """Return top-level Spotify/prefs sibling when prefs_path is under Users/<id>-user/prefs."""
+    if prefs_path is None:
+        return None
+    try:
+        if prefs_path.parent.parent.name.lower() == "users":
+            top = prefs_path.parent.parent.parent / "prefs"
+            if top.exists() and top.is_file():
+                return top
+    except OSError:
+        pass
+    return None
+
+
+def _read_pref_bool(prefs_path: Path, keys: tuple[str, ...]) -> bool | None:
+    if not prefs_path.exists():
+        return None
     try:
         for line in prefs_path.read_text(encoding="utf-8", errors="ignore").splitlines():
             stripped = line.strip()
-            if stripped.startswith("offline.mode="):
-                val = stripped.split("=", 1)[1].strip().lower()
-                return val == "true"
+            for key in keys:
+                prefix = f"{key}="
+                if stripped.startswith(prefix):
+                    return stripped.split("=", 1)[1].strip().lower() == "true"
     except OSError:
         pass
-    return False
+    return None
 
 
-def write_offline_mode(prefs_path: Path, enabled: bool) -> None:
-    """Update or insert offline.mode=true/false in Spotify prefs atomically."""
-    target_line = f"offline.mode={'true' if enabled else 'false'}"
+def _write_pref_bool(prefs_path: Path, key: str, enabled: bool) -> None:
+    target_line = f"{key}={'true' if enabled else 'false'}"
     existing = ""
     if prefs_path.exists():
         existing = prefs_path.read_text(encoding="utf-8", errors="ignore")
     lines = existing.splitlines()
     replaced = False
     out_lines: list[str] = []
+    prefix = f"{key}="
     for line in lines:
-        if line.strip().startswith("offline.mode="):
+        if line.strip().startswith(prefix):
             out_lines.append(target_line)
             replaced = True
         else:
@@ -173,6 +187,27 @@ def write_offline_mode(prefs_path: Path, enabled: bool) -> None:
     tmp = prefs_path.with_suffix(".tmp")
     tmp.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
     tmp.replace(prefs_path)
+
+
+def read_offline_mode(prefs_path: Path | None) -> bool:
+    """Read offline state from Spotify top-level (app.force-offline-mode) and user prefs (offline.mode)."""
+    if prefs_path is None or not prefs_path.exists():
+        return False
+    top = _top_prefs_for(prefs_path)
+    if top is not None:
+        top_val = _read_pref_bool(top, ("app.force-offline-mode",))
+        if top_val is not None:
+            return top_val
+    user_val = _read_pref_bool(prefs_path, ("app.force-offline-mode", "offline.mode"))
+    return bool(user_val)
+
+
+def write_offline_mode(prefs_path: Path, enabled: bool) -> None:
+    """Update offline mode atomically in user prefs (and top-level Spotify/prefs if present)."""
+    _write_pref_bool(prefs_path, "offline.mode", enabled)
+    top = _top_prefs_for(prefs_path)
+    if top is not None:
+        _write_pref_bool(top, "app.force-offline-mode", enabled)
 
 
 def _stop_spotify_processes() -> None:
@@ -200,13 +235,18 @@ def set_offline_mode(
     restart: bool = True,
     library_file: Path | None = None,
 ) -> dict[str, Any]:
-    """Toggle Spotify offline.mode in prefs, stopping/restarting Spotify safely."""
+    """Toggle Spotify offline mode in prefs, stopping/restarting Spotify only when state changes."""
     target_prefs = prefs_path or find_user_prefs_file()
     if target_prefs is None:
         raise FileNotFoundError("Spotify user profile prefs file was not found on this PC.")
 
+    already_matches = read_offline_mode(target_prefs) == enabled
+    if already_matches and restart and is_spotify_running():
+        return get_spotify_status(library_file=library_file, prefs_path=target_prefs)
+
     if restart:
         _stop_spotify_processes()
+        time.sleep(0.3)
 
     write_offline_mode(target_prefs, enabled)
 

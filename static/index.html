@@ -80,6 +80,12 @@
       border-radius: var(--radius); margin-bottom: 12px; box-shadow: var(--shadow);
     }
     .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    button.brand-btn {
+      background: none; border: 1px solid transparent; color: inherit; padding: 3px 6px 3px 2px;
+      border-radius: 8px; cursor: pointer; text-align: left; font: inherit;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button.brand-btn:hover { background: var(--paper); border-color: var(--line); }
     .status-dot {
       width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft); flex-shrink: 0;
@@ -401,13 +407,17 @@
   <div class="container">
     <!-- TOP BAR -->
     <header class="topbar">
-      <div class="brand-wrap">
+      <button type="button" class="brand-wrap brand-btn" onclick="openMachinesModal()" title="Switch or Add PC">
         <div id="statusDot" class="status-dot"></div>
         <div style="min-width:0;">
-          <div id="hostName" class="brand-title">Remote Control</div>
+          <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+            <div id="hostName" class="brand-title">Remote Control</div>
+            <svg class="ico ico-sm" style="color:var(--muted);" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            <span id="pcCountBadge" class="m-tag" style="display:none;">2 PCs</span>
+          </div>
           <div id="hostSub" class="brand-sub">Connecting...</div>
         </div>
-      </div>
+      </button>
       <div class="top-actions">
         <button id="connectToggleBtn" class="chip-btn" onclick="toggleConnectCard()" title="iPhone URL & QR">
           <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/></svg>
@@ -1061,13 +1071,41 @@
     </div>
   </div>
 
+  <!-- SWITCH / ADD PC MODAL -->
+  <div id="machinesModal" class="modal-backdrop">
+    <div class="modal" style="max-width:400px; max-height:86vh; overflow-y:auto;">
+      <div class="card-head" style="margin-bottom:6px;">
+        <h3 style="margin:0;">Switch / Add PC</h3>
+        <button class="pill-btn" onclick="closeModal('machinesModal')">Close</button>
+      </div>
+      <p>Control multiple Windows PCs from one iPhone or browser dashboard.</p>
+
+      <div class="eyebrow">Saved PCs</div>
+      <div id="machinesList" class="task-list" style="margin-bottom:14px;"></div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <div class="eyebrow" style="margin:0;">Discover on Wi-Fi</div>
+        <button id="scanLanBtn" class="pill-btn" onclick="scanLanPcs()">Scan Wi-Fi</button>
+      </div>
+      <div id="lanDiscoveredList" class="task-list" style="margin-bottom:14px;">
+        <div class="muted-note">Tap <b>Scan Wi-Fi</b> to find other PCs running Remote PC Control.</div>
+      </div>
+
+      <div class="eyebrow">Add PC Manually</div>
+      <input id="addMachineName" type="text" placeholder="PC name (e.g. My Laptop)" style="width:100%; margin-bottom:8px;" />
+      <input id="addMachineUrl" type="text" placeholder="IP or URL (e.g. 192.168.1.15 or http://...:38417)" style="width:100%; margin-bottom:8px;" />
+      <input id="addMachinePin" type="password" inputmode="numeric" placeholder="Access PIN (default: 1234)" style="width:100%; margin-bottom:8px;" onkeydown="if(event.key==='Enter')addMachine()" />
+      <div id="addMachineError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
+      <button id="addMachineBtn" class="btn btn-primary" style="width:100%;" onclick="addMachine()">Test &amp; Add PC</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
     let currentTab = 'audio';
     let cliView = 'term';
     let systemView = 'perf';
-    let pin = localStorage.getItem('rpc_pin') || '';
     let theme = localStorage.getItem('rpc_theme') || 'night';
     let sliderDragging = false;
     let brightDragging = false;
@@ -1080,6 +1118,66 @@
     let activeCliId = null;
     let activeCliSeq = 0;
     let lastScreenshotUrl = null;
+
+    function loadSavedMachines() {
+      const legacyPin = localStorage.getItem('rpc_pin') || '';
+      let list = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem('rpc_machines') || '[]');
+        if (Array.isArray(parsed)) list = parsed.filter(m => m && m.id && m.name !== undefined);
+      } catch {}
+      let origin = list.find(m => m.id === 'origin');
+      if (!origin) {
+        origin = { id: 'origin', name: 'This PC', url: '', pin: legacyPin };
+        list.unshift(origin);
+      } else {
+        origin.url = '';
+        if (!origin.pin && legacyPin) origin.pin = legacyPin;
+      }
+      return list;
+    }
+
+    let machines = loadSavedMachines();
+    let activeMachineId = localStorage.getItem('rpc_active_machine') || 'origin';
+    if (!machines.some(m => m.id === activeMachineId)) activeMachineId = 'origin';
+
+    function saveMachinesState() {
+      localStorage.setItem('rpc_machines', JSON.stringify(machines));
+      localStorage.setItem('rpc_active_machine', activeMachineId);
+      const origin = machines.find(m => m.id === 'origin');
+      if (origin) localStorage.setItem('rpc_pin', origin.pin || '');
+      renderPcCountBadge();
+    }
+
+    function getActiveMachine() {
+      return machines.find(m => m.id === activeMachineId) || machines[0];
+    }
+
+    function apiUrl(path) {
+      const base = (getActiveMachine().url || '').replace(/\/+$/, '');
+      return `${base}${path}`;
+    }
+
+    function getActivePin() {
+      return getActiveMachine().pin || '';
+    }
+
+    function setActivePin(newPin) {
+      const m = getActiveMachine();
+      m.pin = newPin;
+      saveMachinesState();
+    }
+
+    function renderPcCountBadge() {
+      const badge = document.getElementById('pcCountBadge');
+      if (!badge) return;
+      if (machines.length > 1) {
+        badge.textContent = `${machines.length} PCs`;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
 
     const ICON_VOL_ON = '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
     const ICON_VOL_OFF = '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
@@ -1118,10 +1216,11 @@
 
     async function api(path, options = {}) {
       const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
-      if (pin) headers['X-Pin'] = pin;
-      const res = await fetch(path, Object.assign({}, options, { headers }));
+      const activePin = getActivePin();
+      if (activePin) headers['X-Pin'] = activePin;
+      const res = await fetch(apiUrl(path), Object.assign({}, options, { headers }));
       if (res.status === 401) {
-        openPinModal(pin ? 'Saved PIN was rejected by the server (401). Please enter the current PIN.' : '');
+        openPinModal(activePin ? `Saved PIN for ${getActiveMachine().name} was rejected (401). Please enter the current PIN.` : '');
         throw new Error('Invalid or missing PIN');
       }
       const data = await res.json().catch(() => ({}));
@@ -1144,14 +1243,19 @@
 
     async function loadConnectInfo() {
       try {
-        const res = await fetch('/api/connect-info');
+        const res = await fetch(apiUrl('/api/connect-info'));
         if (!res.ok) return;
         const info = await res.json();
         currentIphoneUrl = info.primary_url;
         document.getElementById('iphoneUrlText').textContent = info.primary_url;
         document.getElementById('mdnsHint').textContent = `Or try: ${info.mdns_url}`;
-        document.getElementById('qrImg').src = `/api/qr.svg?url=${encodeURIComponent(info.primary_url)}`;
-        document.getElementById('hostName').textContent = info.hostname || 'Remote Control';
+        document.getElementById('qrImg').src = apiUrl(`/api/qr.svg?url=${encodeURIComponent(info.primary_url)}`);
+        const m = getActiveMachine();
+        if (m.id === 'origin' && info.hostname && m.name === 'This PC') {
+          m.name = info.hostname;
+          saveMachinesState();
+        }
+        document.getElementById('hostName').textContent = info.hostname || m.name || 'Remote Control';
         document.getElementById('hostSub').textContent = info.primary_url.replace('http://', '');
       } catch {}
     }
@@ -1869,8 +1973,9 @@
     async function captureScreenshot() {
       try {
         const headers = {};
-        if (pin) headers['X-Pin'] = pin;
-        const res = await fetch('/api/screen/screenshot', { headers });
+        const activePin = getActivePin();
+        if (activePin) headers['X-Pin'] = activePin;
+        const res = await fetch(apiUrl('/api/screen/screenshot'), { headers });
         if (res.status === 401) { openPinModal(); return; }
         if (!res.ok) throw new Error('Failed to capture screenshot');
         const blob = await res.blob();
@@ -1901,7 +2006,7 @@
           badge.className = 'm-tag done';
           currentOutsideUrl = ts.magic_dns_url || ts.url;
           document.getElementById('outsideUrlText').textContent = currentOutsideUrl;
-          document.getElementById('outsideQrImg').src = `/api/qr.svg?url=${encodeURIComponent(currentOutsideUrl)}`;
+          document.getElementById('outsideQrImg').src = apiUrl(`/api/qr.svg?url=${encodeURIComponent(currentOutsideUrl)}`);
           urlWrap.style.display = 'block';
           body.innerHTML = 'Open this URL on iPhone over 4G/5G while Tailscale VPN is enabled.';
         } else if (ts.installed) {
@@ -1934,12 +2039,188 @@
       const newPin = document.getElementById('newPinInput').value.trim();
       try {
         await api('/api/config/pin', { method: 'POST', body: JSON.stringify({ pin: newPin }) });
-        pin = newPin;
-        localStorage.setItem('rpc_pin', pin);
+        setActivePin(newPin);
         document.getElementById('newPinInput').value = '';
         showToast(newPin ? 'PIN updated' : 'PIN disabled');
         await loadOutsideStatus();
       } catch (e) { showToast(e.message); }
+    }
+
+    // --- MULTI-PC SWITCHER & DISCOVERY ---
+    function openMachinesModal() {
+      document.getElementById('addMachineError').style.display = 'none';
+      renderMachinesList();
+      document.getElementById('machinesModal').classList.add('open');
+    }
+
+    function renderMachinesList() {
+      const wrap = document.getElementById('machinesList');
+      wrap.innerHTML = machines.map(m => {
+        const active = m.id === activeMachineId;
+        return `
+          <div class="task-item" style="${active ? 'border-color:var(--accent);' : ''}">
+            <button type="button" class="app-launch-area" onclick="selectMachine('${escapeAttr(m.id)}')">
+              <div class="task-meta">
+                <div class="task-name">${escapeHtml(m.name)}</div>
+                <div class="task-sub">${escapeHtml(m.url || 'Current Host')}</div>
+              </div>
+            </button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${active ? '<span class="m-tag done">ACTIVE</span>' : ''}
+              ${m.id === 'origin' ? '' : `<button type="button" class="icon-x" title="Remove PC" onclick="removeMachine('${escapeAttr(m.id)}')">${ICON_X_SM}</button>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectMachine(id) {
+      if (!machines.some(m => m.id === id)) return;
+      activeMachineId = id;
+      saveMachinesState();
+      activeCliId = null;
+      activeCliSeq = 0;
+      document.getElementById('termOutput').textContent = 'Start or select a terminal session above.';
+      document.getElementById('cliPresetSelect').innerHTML = '';
+      document.getElementById('spotifyCard').style.display = 'none';
+      document.getElementById('screenshotImg').removeAttribute('src');
+      closeModal('machinesModal');
+      showToast(`Switched to ${getActiveMachine().name}`);
+      loadConnectInfo();
+      loadHeaderInfo();
+      refreshCurrentTab();
+    }
+
+    function removeMachine(id) {
+      if (id === 'origin') return;
+      machines = machines.filter(m => m.id !== id);
+      if (activeMachineId === id) activeMachineId = 'origin';
+      saveMachinesState();
+      renderMachinesList();
+      if (activeMachineId === 'origin') {
+        loadConnectInfo();
+        loadHeaderInfo();
+        refreshCurrentTab();
+      }
+    }
+
+    async function scanLanPcs() {
+      const btn = document.getElementById('scanLanBtn');
+      const wrap = document.getElementById('lanDiscoveredList');
+      btn.disabled = true;
+      btn.textContent = 'Scanning...';
+      wrap.innerHTML = '<div class="empty-text">Scanning local Wi-Fi subnet...</div>';
+      try {
+        const origin = machines.find(m => m.id === 'origin') || { pin: '' };
+        const res = await fetch('/api/peers/discover', {
+          headers: origin.pin ? { 'X-Pin': origin.pin } : {},
+        });
+        if (res.status === 401) {
+          wrap.innerHTML = '<div class="muted-note">Unlock this PC with its PIN first to scan Wi-Fi.</div>';
+          return;
+        }
+        const data = await res.json();
+        const hosts = data.hosts || [];
+        if (!hosts.length) {
+          wrap.innerHTML = '<div class="muted-note">No PCs found on port 38417. Make sure Remote PC Control and allow_firewall.bat ran on the other PC.</div>';
+          return;
+        }
+        wrap.innerHTML = hosts.map(h => `
+          <div class="discovered-row">
+            <div class="task-meta">
+              <div class="task-name">${escapeHtml(h.hostname)} ${h.is_self ? '<span class="m-tag">THIS PC</span>' : ''}</div>
+              <div class="task-sub">${escapeHtml(h.url)}</div>
+            </div>
+            ${h.is_self ? '' : `<button type="button" class="pill-btn" onclick="fillAddMachine('${escapeAttr(h.hostname)}', '${escapeAttr(h.url)}')">Fill</button>`}
+          </div>
+        `).join('');
+      } catch (e) {
+        wrap.innerHTML = `<div class="muted-note">Scan failed: ${escapeHtml(e.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Scan Wi-Fi';
+      }
+    }
+
+    function fillAddMachine(hostname, url) {
+      document.getElementById('addMachineName').value = hostname;
+      document.getElementById('addMachineUrl').value = url;
+      document.getElementById('addMachineError').style.display = 'none';
+      document.getElementById('addMachinePin').focus();
+    }
+
+    function normalizeMachineUrl(raw) {
+      let val = raw.trim().replace(/\/+$/, '');
+      if (!val) return '';
+      if (!/^https?:\/\//i.test(val)) val = `http://${val}`;
+      const u = new URL(val);
+      if (!u.port && u.protocol === 'http:') {
+        u.port = location.port || '38417';
+      }
+      return u.origin;
+    }
+
+    async function addMachine() {
+      const nameInput = document.getElementById('addMachineName');
+      const urlInput = document.getElementById('addMachineUrl');
+      const pinInput = document.getElementById('addMachinePin');
+      const errEl = document.getElementById('addMachineError');
+      const btn = document.getElementById('addMachineBtn');
+
+      errEl.style.display = 'none';
+      let normalizedUrl = '';
+      try {
+        normalizedUrl = normalizeMachineUrl(urlInput.value);
+      } catch {
+        normalizedUrl = '';
+      }
+      if (!normalizedUrl) {
+        errEl.textContent = 'Enter a valid IP address or URL (e.g. 192.168.1.15).';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      const candidatePin = pinInput.value.trim();
+      btn.disabled = true;
+      btn.textContent = 'Testing...';
+      try {
+        const res = await fetch(`${normalizedUrl}/api/performance`, {
+          headers: candidatePin ? { 'X-Pin': candidatePin } : {},
+        });
+        if (res.status === 401) {
+          errEl.textContent = "Connected, but PIN was rejected (401). Check that PC's PIN.";
+          errEl.style.display = 'block';
+          return;
+        }
+        if (!res.ok) {
+          errEl.textContent = `Server returned HTTP ${res.status}.`;
+          errEl.style.display = 'block';
+          return;
+        }
+        const perfData = await res.json().catch(() => ({}));
+        const displayName = nameInput.value.trim() || perfData.hostname || normalizedUrl.replace(/^https?:\/\//, '');
+        const existing = machines.find(m => m.url === normalizedUrl);
+        if (existing) {
+          existing.name = displayName;
+          existing.pin = candidatePin;
+          activeMachineId = existing.id;
+        } else {
+          const newId = `pc_${Date.now().toString(36)}`;
+          machines.push({ id: newId, name: displayName, url: normalizedUrl, pin: candidatePin });
+          activeMachineId = newId;
+        }
+        saveMachinesState();
+        nameInput.value = '';
+        urlInput.value = '';
+        pinInput.value = '';
+        selectMachine(activeMachineId);
+      } catch {
+        errEl.textContent = 'Cannot reach PC. Ensure Remote PC Control is running and allow_firewall.bat was run on that PC.';
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Test & Add PC';
+      }
     }
 
     // --- MODALS ---
@@ -1948,7 +2229,7 @@
       const input = document.getElementById('pinInput');
       const errEl = document.getElementById('pinError');
       if (!modal.classList.contains('open')) {
-        input.value = pin;
+        input.value = getActivePin();
       }
       if (errorMsg) {
         errEl.textContent = errorMsg;
@@ -1969,11 +2250,11 @@
       btn.disabled = true;
       errEl.style.display = 'none';
       try {
-        const res = await fetch('/api/performance', {
+        const res = await fetch(apiUrl('/api/performance'), {
           headers: candidate ? { 'X-Pin': candidate } : {},
         });
         if (res.status === 401) {
-          errEl.textContent = 'Incorrect PIN. Please check the PIN set on this PC (default: 1234).';
+          errEl.textContent = `Incorrect PIN for ${getActiveMachine().name} (default: 1234).`;
           errEl.style.display = 'block';
           input.focus();
           input.select();
@@ -1984,8 +2265,7 @@
           errEl.style.display = 'block';
           return;
         }
-        pin = candidate;
-        localStorage.setItem('rpc_pin', pin);
+        setActivePin(candidate);
         errEl.textContent = '';
         errEl.style.display = 'none';
         closeModal('pinModal');
@@ -2020,6 +2300,7 @@
 
     // Init
     applyTheme(theme);
+    renderPcCountBadge();
     styleSliderTrack(masterSlider);
     styleSliderTrack(brightSlider);
     loadConnectInfo();

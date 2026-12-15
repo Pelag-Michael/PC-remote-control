@@ -557,3 +557,34 @@ def test_spotify_uri_prefs_library_and_endpoints(tmp_path: Path) -> None:
         removed = client.delete(f"/api/spotify/library/{chill['id']}", headers=pin_hdr)
         assert removed.status_code == 200
         assert all(x["id"] != chill["id"] for x in removed.json()["library"])
+
+
+def test_cors_and_lan_discovery() -> None:
+    from backend import discovery
+
+    ips = discovery._candidate_subnet_ips(["192.168.1.10", "127.0.0.1"])
+    assert "192.168.1.1" in ips
+    assert "192.168.1.254" in ips
+    assert "127.0.0.1" not in ips
+
+    client = _client(pin="1234")
+    preflight = client.options(
+        "/api/audio",
+        headers={
+            "Origin": "http://192.168.1.50:38417",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "X-Pin, Content-Type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == "*"
+
+    assert client.get("/api/peers/discover").status_code == 401
+    fake_hosts = [
+        {"hostname": "PC-ONE", "ip": "192.168.1.10", "url": "http://192.168.1.10:38417", "mdns_url": "http://PC-ONE.local:38417", "is_self": True},
+        {"hostname": "PC-TWO", "ip": "192.168.1.20", "url": "http://192.168.1.20:38417", "mdns_url": "http://PC-TWO.local:38417", "is_self": False},
+    ]
+    with patch("backend.discovery.discover_lan_pcs", return_value=fake_hosts):
+        res = client.get("/api/peers/discover", headers={"X-Pin": "1234"})
+        assert res.status_code == 200
+        assert res.json() == {"hosts": fake_hosts}

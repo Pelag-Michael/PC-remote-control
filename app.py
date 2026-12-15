@@ -44,6 +44,7 @@ _ensure_stdio_for_pythonw()
 import segno
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
@@ -51,6 +52,7 @@ from backend import (
     apps,
     audio,
     clipboard,
+    discovery,
     outside,
     power,
     scenes,
@@ -170,6 +172,14 @@ def create_app(
     application.state.config = runtime_cfg
     store = agent_store or get_store()
 
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
     def verify_pin(x_pin: str = Header(default="")) -> None:
         expected = application.state.config.pin
         if not expected:
@@ -243,6 +253,10 @@ def create_app(
         qr = segno.make(url)
         qr.save(buf, kind="svg", scale=5, border=2, dark="#1d2324", light="#f8f6f1")
         return Response(content=buf.getvalue(), media_type="image/svg+xml")
+
+    @application.get("/api/peers/discover", dependencies=[Depends(verify_pin)])
+    def discover_peers() -> dict[str, object]:
+        return {"hosts": discovery.discover_lan_pcs(port=application.state.config.port)}
 
     # --- M1 & M2: AUDIO + TIMER ---
     @application.get("/api/audio", dependencies=[Depends(verify_pin)])

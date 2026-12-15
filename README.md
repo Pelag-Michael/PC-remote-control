@@ -3,6 +3,7 @@
 Minimalist Web Dashboard to control a Windows PC from an **iPhone** or another computer over local Wi-Fi — with optional **Outside Access** via Tailscale.
 
 ## Implemented Features
+- **Multi-PC Switcher & Wi-Fi Discovery:** Tap the PC hostname in the top bar to add multiple Windows PCs (each with its own PIN) or scan local Wi-Fi (`/api/peers/discover`) and switch between them in 1 tap from one iPhone/browser dashboard.
 - **Audio & Media (M1 + M2):** Master Volume slider, Mute/Unmute, per-app Windows audio mixer, Media keys (`Prev`, `Play/Pause`, `Next`), **Output Device Switcher** (Speakers / Headphones), and **Sleep & Media Timer** (`15m` / `30m` / `60m`).
 - **Apps, Spotify, Scenes & Clipboard (M1 + M3):** Start Menu auto-discovery, pinned quick-launch tiles, **Zero-Setup Spotify Controller** (auto-shown in `Apps` when Spotify is running: Now Playing, Offline Mode toggle, and saved playlist/track URIs), Open URL on PC, **One-Tap Scenes**, and **Clipboard Sync**.
 - **Live Terminal & AI CLI Console (M3):** Windows ConPTY terminal (`pywinpty`) inside the Web UI for `PowerShell`, `CMD`, `agy`, `claude`, or `codex`, with Read-Only lock and mobile quick-keys.

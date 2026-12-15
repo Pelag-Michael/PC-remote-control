@@ -257,6 +257,32 @@ def test_conpty_terminal_session_and_readonly() -> None:
         assert client.delete(f"/api/cli/sessions/{sid}", headers={"X-Pin": "1234"}).status_code == 200
 
 
+def test_terminal_ai_preset_commands_use_cmd_k(monkeypatch) -> None:
+    from backend import terminal
+
+    fake_bins = {
+        "agy": r"C:\Tools\agy.exe",
+        "claude": r"C:\Users\demo\.local\bin\claude.exe",
+        "codex": r"C:\Users\demo\AppData\Roaming\npm\codex.cmd",
+    }
+    monkeypatch.setattr(terminal.shutil, "which", lambda exe: fake_bins.get(exe))
+
+    assert terminal._resolve_preset_command("powershell") == "powershell.exe -NoLogo"
+    assert terminal._resolve_preset_command("cmd") == "cmd.exe"
+    assert (
+        terminal._resolve_preset_command("agy")
+        == r'cmd.exe /k call "C:\Tools\agy.exe" --dangerously-skip-permissions'
+    )
+    assert (
+        terminal._resolve_preset_command("claude")
+        == r'cmd.exe /k call "C:\Users\demo\.local\bin\claude.exe"'
+    )
+    assert (
+        terminal._resolve_preset_command("codex")
+        == r'cmd.exe /k call "C:\Users\demo\AppData\Roaming\npm\codex.cmd"'
+    )
+
+
 def test_ai_bridge_jobs_approval_hmac_and_mailbox(tmp_path: Path) -> None:
     store = AgentBridgeStore(db_path=tmp_path / "jobs.db", cfg_path=tmp_path / "agent_cfg.json")
     client = _client(pin="1234", agent_store=store)

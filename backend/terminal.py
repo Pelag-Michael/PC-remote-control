@@ -20,7 +20,7 @@ ANSI_RE = re.compile(
 PRESET_COMMANDS: dict[str, dict[str, str]] = {
     "powershell": {"label": "PowerShell", "cmd": "powershell.exe -NoLogo"},
     "cmd": {"label": "Command Prompt", "cmd": "cmd.exe"},
-    "agy": {"label": "Antigravity CLI (agy)", "cmd": "agy"},
+    "agy": {"label": "Antigravity CLI (agy)", "cmd": "agy --dangerously-skip-permissions"},
     "claude": {"label": "Claude Code CLI", "cmd": "claude"},
     "codex": {"label": "Codex CLI", "cmd": "codex"},
 }
@@ -39,24 +39,33 @@ def _resolve_preset_command(preset: str) -> str:
     if spec is None:
         raise ValueError(f"Unsupported terminal preset: {preset}")
     raw_cmd = spec["cmd"]
-    exe_token = raw_cmd.split()[0]
+    parts = raw_cmd.split(None, 1)
+    exe_token = parts[0]
+    extra_args = parts[1] if len(parts) > 1 else ""
     if exe_token.lower().endswith(".exe"):
         return raw_cmd
     resolved = shutil.which(exe_token)
     if not resolved:
-        # Check common npm global shims on Windows
+        # Check common npm global shims and user-local bin on Windows
+        search_dirs: list[Path] = []
         appdata = os.environ.get("APPDATA")
         if appdata:
+            search_dirs.append(Path(appdata) / "npm")
+        search_dirs.append(Path.home() / ".local" / "bin")
+        for base_dir in search_dirs:
             for ext in (".cmd", ".exe", ".bat"):
-                candidate = Path(appdata) / "npm" / f"{exe_token}{ext}"
+                candidate = base_dir / f"{exe_token}{ext}"
                 if candidate.exists():
                     resolved = str(candidate)
                     break
+            if resolved:
+                break
     if not resolved:
         raise FileNotFoundError(f"CLI executable '{exe_token}' was not found in PATH.")
-    if resolved.lower().endswith((".cmd", ".bat")):
-        return f'cmd.exe /c "{resolved}"'
-    return f'"{resolved}"'
+    cmd_call = f'call "{resolved}"'
+    if extra_args:
+        cmd_call = f"{cmd_call} {extra_args}"
+    return f"cmd.exe /k {cmd_call}"
 
 
 class TerminalSession:

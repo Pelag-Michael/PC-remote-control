@@ -46,6 +46,7 @@ def test_health_dashboard_and_qr() -> None:
 
     page = client.get("/")
     assert page.status_code == 200
+    assert "no-store" in (page.headers.get("cache-control") or "").lower()
     assert "Remote PC Control" in page.text
     assert "Output Device" in page.text
     assert "AI Bridge" in page.text

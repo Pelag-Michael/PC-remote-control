@@ -223,7 +223,13 @@ def create_app(
     def serve_index() -> FileResponse:
         if not INDEX_HTML.exists():
             raise HTTPException(status_code=404, detail="Dashboard UI not found.")
-        return FileResponse(INDEX_HTML)
+        return FileResponse(
+            INDEX_HTML,
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+            },
+        )
 
     @application.get("/api/health")
     def health() -> dict[str, object]:

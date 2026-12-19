@@ -1644,7 +1644,7 @@
       }
       card.style.display = 'block';
       wrap.innerHTML = items.map(item => `
-        <div class="discovered-row">
+        <div class="discovered-row" style="flex-wrap:wrap; gap:8px;">
           <div class="task-meta" style="min-width:0;">
             <div class="task-name">${escapeHtml(item.name)}</div>
             <div class="task-sub" style="font-family:var(--mono); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.url || item.subtitle || '')}</div>
@@ -2174,6 +2174,8 @@
       document.getElementById('termOutput').textContent = 'Start or select a terminal session above.';
       document.getElementById('cliPresetSelect').innerHTML = '';
       document.getElementById('spotifyCard').style.display = 'none';
+      const sc = document.getElementById('servicesCard');
+      if (sc) sc.style.display = 'none';
       document.getElementById('screenshotImg').removeAttribute('src');
       closeModal('machinesModal');
       showToast(`Switched to ${getActiveMachine().name}`);

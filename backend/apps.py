@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 import webbrowser
 from pathlib import Path
@@ -200,6 +202,18 @@ def unpin_app(app_id: str, apps_file: Path | None = None) -> list[dict[str, str]
     return next_pinned
 
 
+def _launch_windows_target(target: str) -> None:
+    """Launch a local target via the desktop Explorer shell so it inherits the normal Start Menu environment."""
+    normalized = os.path.normpath(target)
+    explorer = shutil.which("explorer.exe") or os.path.join(
+        os.environ.get("WINDIR", r"C:\Windows"), "explorer.exe"
+    )
+    if os.path.exists(explorer):
+        subprocess.Popen([explorer, normalized], close_fds=True)
+    else:
+        os.startfile(normalized)  # noqa: S606
+
+
 def launch_target(
     app_id: str | None = None,
     target: str | None = None,
@@ -239,7 +253,7 @@ def launch_target(
     if sys.platform != "win32":
         raise RuntimeError("Launching Windows apps is only supported on Windows.")
 
-    os.startfile(chosen_target)  # noqa: S606
+    _launch_windows_target(chosen_target)
     return {"status": "ok", "message": f"Launched {chosen_name}"}
 
 

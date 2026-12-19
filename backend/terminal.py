@@ -14,7 +14,7 @@ from typing import Any
 import winpty
 
 ANSI_RE = re.compile(
-    r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~]|\][^\x07\x1B]*(?:\x07|\x1B\\))"
+    r"\x1B(?:\][^\x07\x1B]*(?:\x07|\x1B\\)|\[[0-?]*[ -/]*[@-~]|[@-Z\\-_])"
 )
 
 PRESET_COMMANDS: dict[str, dict[str, str]] = {
@@ -34,16 +34,16 @@ def strip_ansi(text: str) -> str:
     return cleaned.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def _resolve_preset_command(preset: str) -> str:
+def _resolve_preset_command(preset: str) -> list[str]:
     spec = PRESET_COMMANDS.get(preset)
     if spec is None:
         raise ValueError(f"Unsupported terminal preset: {preset}")
     raw_cmd = spec["cmd"]
-    parts = raw_cmd.split(None, 1)
-    exe_token = parts[0]
-    extra_args = parts[1] if len(parts) > 1 else ""
+    tokens = raw_cmd.split()
+    exe_token = tokens[0]
+    extra_args = tokens[1:]
     if exe_token.lower().endswith(".exe"):
-        return raw_cmd
+        return tokens
     resolved = shutil.which(exe_token)
     if not resolved:
         # Check common npm global shims and user-local bin on Windows
@@ -62,16 +62,13 @@ def _resolve_preset_command(preset: str) -> str:
                 break
     if not resolved:
         raise FileNotFoundError(f"CLI executable '{exe_token}' was not found in PATH.")
-    cmd_call = f'call "{resolved}"'
-    if extra_args:
-        cmd_call = f"{cmd_call} {extra_args}"
-    return f"cmd.exe /k {cmd_call}"
+    return ["cmd.exe", "/k", "call", resolved, *extra_args]
 
 
 class TerminalSession:
     """Thread-safe wrapper around a single Windows ConPTY session."""
 
-    def __init__(self, session_id: str, preset: str, command: str, cwd: str) -> None:
+    def __init__(self, session_id: str, preset: str, command: list[str] | str, cwd: str) -> None:
         self.id = session_id
         self.preset = preset
         self.label = PRESET_COMMANDS[preset]["label"]

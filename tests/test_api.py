@@ -170,6 +170,8 @@ def test_apps_clipboard_and_scenes(tmp_path: Path) -> None:
     client = _client(pin="1234")
 
     with patch.object(apps_mod, "APPS_FILE", temp_apps_file), patch(
+        "backend.apps.subprocess.Popen"
+    ) as mock_popen, patch(
         "backend.apps.os.startfile"
     ) as mock_start, patch("backend.apps.webbrowser.open") as mock_browser:
         pinned_res = client.post(
@@ -194,7 +196,31 @@ def test_apps_clipboard_and_scenes(tmp_path: Path) -> None:
             ).status_code
             == 403
         )
+        mock_popen.assert_not_called()
         mock_start.assert_not_called()
+
+        cmd_file = tmp_path / "launch test.cmd"
+        cmd_file.write_text("@echo off\r\n", encoding="utf-8")
+        pin_cmd = client.post(
+            "/api/apps/pin",
+            headers={"X-Pin": "1234"},
+            json={"name": "Local Cmd", "target": str(cmd_file)},
+        )
+        assert pin_cmd.status_code == 200
+        cmd_item = next(x for x in pin_cmd.json()["pinned"] if x["name"] == "Local Cmd")
+
+        launch_cmd = client.post(
+            "/api/apps/launch",
+            headers={"X-Pin": "1234"},
+            json={"id": cmd_item["id"]},
+        )
+        assert launch_cmd.status_code == 200
+        mock_start.assert_not_called()
+        mock_popen.assert_called_once()
+        popen_args, popen_kwargs = mock_popen.call_args
+        assert popen_args[0][0].lower().endswith("explorer.exe")
+        assert popen_args[0][1] == os.path.normpath(str(cmd_file))
+        assert popen_kwargs.get("close_fds") is True
 
     with patch("backend.clipboard.get_clipboard_text", return_value="hello_pc"), patch(
         "backend.clipboard.set_clipboard_text"
@@ -257,7 +283,7 @@ def test_conpty_terminal_session_and_readonly() -> None:
         assert client.delete(f"/api/cli/sessions/{sid}", headers={"X-Pin": "1234"}).status_code == 200
 
 
-def test_terminal_ai_preset_commands_use_cmd_k(monkeypatch) -> None:
+def test_terminal_ai_preset_commands_use_cmd_k(monkeypatch, tmp_path: Path) -> None:
     from backend import terminal
 
     fake_bins = {
@@ -267,20 +293,55 @@ def test_terminal_ai_preset_commands_use_cmd_k(monkeypatch) -> None:
     }
     monkeypatch.setattr(terminal.shutil, "which", lambda exe: fake_bins.get(exe))
 
-    assert terminal._resolve_preset_command("powershell") == "powershell.exe -NoLogo"
-    assert terminal._resolve_preset_command("cmd") == "cmd.exe"
-    assert (
-        terminal._resolve_preset_command("agy")
-        == r'cmd.exe /k call "C:\Tools\agy.exe" --dangerously-skip-permissions'
+    assert terminal._resolve_preset_command("powershell") == ["powershell.exe", "-NoLogo"]
+    assert terminal._resolve_preset_command("cmd") == ["cmd.exe"]
+    assert terminal._resolve_preset_command("agy") == [
+        "cmd.exe",
+        "/k",
+        "call",
+        r"C:\Tools\agy.exe",
+        "--dangerously-skip-permissions",
+    ]
+    assert terminal._resolve_preset_command("claude") == [
+        "cmd.exe",
+        "/k",
+        "call",
+        r"C:\Users\demo\.local\bin\claude.exe",
+    ]
+    assert terminal._resolve_preset_command("codex") == [
+        "cmd.exe",
+        "/k",
+        "call",
+        r"C:\Users\demo\AppData\Roaming\npm\codex.cmd",
+    ]
+
+    assert terminal.strip_ansi("\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x1b\\hello\r\n") == "hello\n"
+
+    space_dir = tmp_path / "dir with spaces"
+    space_dir.mkdir()
+    bat = space_dir / "echo tool.cmd"
+    bat.write_text("@echo off\r\necho ARGS_GOT:%*\r\n", encoding="utf-8")
+
+    sess = terminal.TerminalSession(
+        "test-space",
+        "cmd",
+        ["cmd.exe", "/k", "call", str(bat), "--dangerously-skip-permissions"],
+        str(space_dir),
     )
-    assert (
-        terminal._resolve_preset_command("claude")
-        == r'cmd.exe /k call "C:\Users\demo\.local\bin\claude.exe"'
-    )
-    assert (
-        terminal._resolve_preset_command("codex")
-        == r'cmd.exe /k call "C:\Users\demo\AppData\Roaming\npm\codex.cmd"'
-    )
+    try:
+        collected = ""
+        seq = 0
+        for _ in range(20):
+            time.sleep(0.15)
+            out = sess.get_output(since=seq, clean=True)
+            collected += out["text"]
+            seq = out["seq"]
+            if "ARGS_GOT:--dangerously-skip-permissions" in collected:
+                break
+        assert "ARGS_GOT:--dangerously-skip-permissions" in collected
+        assert "not recognized" not in collected.lower()
+    finally:
+        sess.close()
 
 
 def test_ai_bridge_jobs_approval_hmac_and_mailbox(tmp_path: Path) -> None:

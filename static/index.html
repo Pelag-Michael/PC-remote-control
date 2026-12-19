@@ -327,6 +327,15 @@
       border-radius: 8px; padding: 9px 11px; font-size: 12px; outline: none;
       font-family: inherit; transition: border-color 0.15s ease;
     }
+    input[type="text"], input[type="url"], input[type="password"], textarea {
+      -webkit-user-select: text; user-select: text; -webkit-appearance: none; appearance: none;
+    }
+    .modal input, .modal textarea { font-size: 16px; }
+    @media (pointer: coarse) {
+      input[type="text"], input[type="url"], input[type="password"], textarea, select {
+        font-size: 16px;
+      }
+    }
     input:focus, textarea:focus { border-color: var(--accent); }
     .input-row input, .input-row select { min-width: 0; }
     .input-row input { flex: 1; }
@@ -376,11 +385,13 @@
 
     /* Modals & Toast */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 18, 18, 0.72); backdrop-filter: blur(5px);
+      position: fixed; inset: 0; background: rgba(15, 18, 18, 0.8);
       display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
+      position: relative; z-index: 101;
       width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--line);
       border-radius: 12px; padding: 18px; box-shadow: var(--shadow);
     }
@@ -1021,12 +1032,14 @@
     <div class="modal">
       <h3>Access PIN</h3>
       <p>Enter the PIN configured on this PC (<code>local_config.json</code> or <code>config.json</code>, default: <code>1234</code>). Saved locally on this device.</p>
-      <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN..." style="width:100%; margin-bottom:8px;" onkeydown="if(event.key==='Enter')savePin()" />
-      <div id="pinError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
-      <div class="btn-row-2">
-        <button class="btn" onclick="closeModal('pinModal')">Close</button>
-        <button id="savePinBtn" class="btn btn-primary" onclick="savePin()">Save PIN</button>
-      </div>
+      <form onsubmit="event.preventDefault(); savePin();">
+        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Enter PIN..." style="width:100%; margin-bottom:8px;" />
+        <div id="pinError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
+        <div class="btn-row-2">
+          <button type="button" class="btn" onclick="closeModal('pinModal')">Close</button>
+          <button type="submit" id="savePinBtn" class="btn btn-primary">Save PIN</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2321,18 +2334,26 @@
       const modal = document.getElementById('pinModal');
       const input = document.getElementById('pinInput');
       const errEl = document.getElementById('pinError');
-      if (!modal.classList.contains('open')) {
-        input.value = getActivePin();
+      const wasOpen = modal.classList.contains('open');
+      if (wasOpen) {
+        if (errorMsg) {
+          errEl.textContent = errorMsg;
+          errEl.style.display = 'block';
+        }
+        return;
       }
+      input.value = getActivePin();
       if (errorMsg) {
         errEl.textContent = errorMsg;
         errEl.style.display = 'block';
-      } else if (!modal.classList.contains('open')) {
+      } else {
         errEl.textContent = '';
         errEl.style.display = 'none';
       }
       modal.classList.add('open');
-      setTimeout(() => { input.focus(); input.select(); }, 80);
+      if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+        setTimeout(() => { input.focus(); input.select(); }, 80);
+      }
     }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     async function savePin() {
@@ -2349,8 +2370,10 @@
         if (res.status === 401) {
           errEl.textContent = `Incorrect PIN for ${getActiveMachine().name} (default: 1234).`;
           errEl.style.display = 'block';
-          input.focus();
-          input.select();
+          if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+            input.focus();
+            input.select();
+          }
           return;
         }
         if (!res.ok) {

@@ -675,3 +675,136 @@ def test_cors_and_lan_discovery() -> None:
         res = client.get("/api/peers/discover", headers={"X-Pin": "1234"})
         assert res.status_code == 200
         assert res.json() == {"hosts": fake_hosts}
+
+
+def test_local_services_discovery_and_pairing(monkeypatch) -> None:
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from types import SimpleNamespace
+
+    from backend import services
+
+    services._paired_cache.clear()
+    pair_requests: list[dict[str, object]] = []
+
+    class LanHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            body = b"<html><head><title>Reader</title></head><body>ok</body></html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format: str, *args) -> None:
+            pass
+
+    class PairHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/api/health":
+                body = json.dumps({"app": "chronicle-gallery"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def do_POST(self) -> None:
+            if self.path == "/api/phone/pair":
+                assert self.headers.get("Content-Type") == "application/json"
+                length = int(self.headers.get("Content-Length") or 0)
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                pair_requests.append(payload)
+                body = json.dumps({"url": f"http://{payload['ip']}:4318/phone.html#secret123"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def log_message(self, format: str, *args) -> None:
+            pass
+
+    lan_srv = ThreadingHTTPServer(("127.0.0.1", 0), LanHandler)
+    pair_srv = ThreadingHTTPServer(("127.0.0.1", 0), PairHandler)
+    lan_port = lan_srv.server_address[1]
+    pair_port = pair_srv.server_address[1]
+
+    t1 = threading.Thread(target=lan_srv.serve_forever, daemon=True)
+    t2 = threading.Thread(target=pair_srv.serve_forever, daemon=True)
+    t1.start()
+    t2.start()
+
+    include_4318 = False
+
+    def fake_net_connections(kind: str = "inet"):
+        conns = [
+            SimpleNamespace(status="LISTEN", laddr=SimpleNamespace(ip="0.0.0.0", port=lan_port), pid=1001),
+            SimpleNamespace(status="LISTEN", laddr=SimpleNamespace(ip="127.0.0.1", port=pair_port), pid=1002),
+        ]
+        if include_4318:
+            conns.append(SimpleNamespace(status="LISTEN", laddr=SimpleNamespace(ip="192.168.0.50", port=4318), pid=1002))
+        return conns
+
+    class FakeProc:
+        def __init__(self, pid: int) -> None:
+            self.pid = pid
+
+        def name(self) -> str:
+            return "python.exe" if self.pid == 1001 else "node.exe"
+
+        def cmdline(self) -> list[str]:
+            if self.pid == 1001:
+                return ["python.exe", r"B:\Apps\MangaReader\server.py"]
+            return ["node.exe", "server.mjs"]
+
+        def cwd(self) -> str:
+            return r"B:\Apps\MangaReader" if self.pid == 1001 else r"C:\Apps\chronicle-gallery"
+
+    monkeypatch.setattr(services.psutil, "net_connections", fake_net_connections)
+    monkeypatch.setattr(services.psutil, "Process", FakeProc)
+    monkeypatch.setattr(services.system_info, "get_lan_ips", lambda: ["192.168.0.50"])
+
+    client = _client(pin="1234")
+    pin_hdr = {"X-Pin": "1234"}
+    try:
+        assert client.get("/api/services").status_code == 401
+        res = client.get("/api/services", headers=pin_hdr)
+        assert res.status_code == 200
+        items = res.json()["services"]
+        by_id = {x["id"]: x for x in items}
+
+        assert by_id[f"lan-{lan_port}"]["name"] == "Manga Reader"
+        assert by_id[f"lan-{lan_port}"]["kind"] == "lan"
+        assert by_id[f"lan-{lan_port}"]["url"] == f"http://192.168.0.50:{lan_port}"
+
+        assert by_id[f"pair-{pair_port}"]["name"] == "Chronicle Gallery"
+        assert by_id[f"pair-{pair_port}"]["kind"] == "pairable"
+        assert by_id[f"pair-{pair_port}"]["url"] is None
+
+        paired = client.post("/api/services/pair", headers=pin_hdr, json={"id": f"pair-{pair_port}"})
+        assert paired.status_code == 200
+        assert paired.json()["url"] == "http://192.168.0.50:4318/phone.html#secret123"
+        assert pair_requests == [{"ip": "192.168.0.50"}]
+
+        include_4318 = True
+        res2 = client.get("/api/services", headers=pin_hdr)
+        assert res2.status_code == 200
+        items2 = res2.json()["services"]
+        by_id2 = {x["id"]: x for x in items2}
+        assert by_id2[f"pair-{pair_port}"]["url"] == "http://192.168.0.50:4318/phone.html#secret123"
+        assert "lan-4318" not in by_id2
+
+        assert client.post("/api/services/pair", headers=pin_hdr, json={"id": "pair-99999"}).status_code == 404
+    finally:
+        services._paired_cache.clear()
+        lan_srv.shutdown()
+        pair_srv.shutdown()
+        lan_srv.server_close()
+        pair_srv.server_close()

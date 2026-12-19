@@ -209,7 +209,7 @@
     .pill-btn {
       padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line);
       background: var(--paper); color: var(--ink); font-size: 11px; font-weight: 500;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; text-decoration: none;
     }
     .pill-btn:hover { background: var(--nav); }
     .pill-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -589,14 +589,28 @@
             <div class="eyebrow">Quick Launch</div>
             <h2 class="card-title">Pinned Apps</h2>
           </div>
-          <button class="pill-btn" onclick="openAddAppModal()">
-            <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Add</span>
-          </button>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button class="pill-btn" onclick="loadServices(true)">Links</button>
+            <button class="pill-btn" onclick="openAddAppModal()">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Add</span>
+            </button>
+          </div>
         </div>
         <div id="pinnedAppsGrid" class="app-grid">
           <div class="empty-text">Loading pinned apps...</div>
         </div>
+      </div>
+
+      <div id="servicesCard" class="card" style="display:none;">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Local Web Links</div>
+            <h2 class="card-title">Active on This PC</h2>
+          </div>
+          <button class="pill-btn" onclick="loadServices(true)">Refresh</button>
+        </div>
+        <div id="servicesList" class="discovered-list"></div>
       </div>
 
       <details class="card accordion">
@@ -1262,8 +1276,27 @@
 
     async function copyText(val, okMsg = 'Copied') {
       if (!val) return;
-      try { await navigator.clipboard.writeText(val); showToast(`${okMsg}: ${val}`); }
-      catch { showToast(val); }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(val);
+          showToast(`${okMsg}: ${val}`);
+          return;
+        }
+      } catch {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(ok ? `${okMsg}: ${val}` : val);
+      } catch { showToast(val); }
     }
 
     function switchTab(tab) {
@@ -1296,7 +1329,7 @@
 
     function refreshCurrentTab() {
       if (currentTab === 'audio') loadAudio();
-      else if (currentTab === 'apps') { loadSpotify(); loadApps(); loadScenes(); }
+      else if (currentTab === 'apps') { loadSpotify(); loadApps(); loadServices(); loadScenes(); }
       else if (currentTab === 'cli') {
         if (cliView === 'term') loadCliInit();
         else loadBridge();
@@ -1587,13 +1620,71 @@
       `).join('');
     }
 
+    async function loadServices(showFeedback = false) {
+      try {
+        const data = await api('/api/services');
+        const items = data.services || [];
+        renderServices(items);
+        if (showFeedback) {
+          showToast(items.length ? `Found ${items.length} local link(s)` : 'No local web links active');
+        }
+      } catch (e) {
+        if (showFeedback) showToast(e.message);
+      }
+    }
+
+    function renderServices(items) {
+      const card = document.getElementById('servicesCard');
+      const wrap = document.getElementById('servicesList');
+      if (!card || !wrap) return;
+      if (!items.length) {
+        card.style.display = 'none';
+        wrap.innerHTML = '';
+        return;
+      }
+      card.style.display = 'block';
+      wrap.innerHTML = items.map(item => `
+        <div class="discovered-row">
+          <div class="task-meta" style="min-width:0;">
+            <div class="task-name">${escapeHtml(item.name)}</div>
+            <div class="task-sub" style="font-family:var(--mono); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.url || item.subtitle || '')}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            ${item.url
+              ? `<a class="pill-btn active" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">Open</a>
+                 <button class="pill-btn" onclick="copyText('${escapeAttr(item.url)}', 'Copied link')">Copy</button>
+                 ${item.kind === 'pairable' ? `<button class="pill-btn" onclick="pairService('${escapeAttr(item.id)}')">New</button>` : ''}`
+              : `<button class="pill-btn active" onclick="pairService('${escapeAttr(item.id)}')">Get Link</button>`}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function pairService(id) {
+      try {
+        showToast('Generating phone link...');
+        const res = await api('/api/services/pair', { method: 'POST', body: JSON.stringify({ id }) });
+        showToast('Link ready');
+        if (res.url) await copyText(res.url, 'Link ready');
+        await loadServices();
+      } catch (e) { showToast(e.message); }
+    }
+
     async function launchPinnedApp(id) {
-      try { const res = await api('/api/apps/launch', { method: 'POST', body: JSON.stringify({ id }) }); showToast(res.message); }
-      catch (e) { showToast(e.message); }
+      try {
+        const res = await api('/api/apps/launch', { method: 'POST', body: JSON.stringify({ id }) });
+        showToast(res.message);
+        setTimeout(() => loadServices(), 2500);
+        setTimeout(() => loadServices(), 6000);
+      } catch (e) { showToast(e.message); }
     }
     async function launchShortcut(target) {
-      try { const res = await api('/api/apps/launch', { method: 'POST', body: JSON.stringify({ target }) }); showToast(res.message); }
-      catch (e) { showToast(e.message); }
+      try {
+        const res = await api('/api/apps/launch', { method: 'POST', body: JSON.stringify({ target }) });
+        showToast(res.message);
+        setTimeout(() => loadServices(), 2500);
+        setTimeout(() => loadServices(), 6000);
+      } catch (e) { showToast(e.message); }
     }
     async function pinDiscoveredApp(name, target) {
       try { await api('/api/apps/pin', { method: 'POST', body: JSON.stringify({ name, target }) }); showToast(`Pinned ${name}`); await loadApps(); }

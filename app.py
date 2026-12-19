@@ -57,6 +57,7 @@ from backend import (
     power,
     scenes,
     screen,
+    services,
     spotify,
     system_info,
     terminal,
@@ -112,6 +113,10 @@ class LaunchAppRequest(BaseModel):
 
 class OpenUrlRequest(BaseModel):
     url: str = Field(min_length=4, max_length=2000)
+
+
+class PairServiceRequest(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
 
 
 class ClipboardRequest(BaseModel):
@@ -444,6 +449,32 @@ def create_app(
             return apps.open_url(body.url)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.get("/api/services", dependencies=[Depends(verify_pin)])
+    def get_local_services(request: Request) -> dict[str, object]:
+        return {
+            "services": services.list_local_services(
+                exclude_port=application.state.config.port,
+                preferred_ip=request.url.hostname,
+            )
+        }
+
+    @application.post("/api/services/pair", dependencies=[Depends(verify_pin)])
+    def pair_service_endpoint(body: PairServiceRequest, request: Request) -> dict[str, object]:
+        try:
+            return services.pair_local_service(
+                service_id=body.id,
+                preferred_ip=request.url.hostname,
+                exclude_port=application.state.config.port,
+            )
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
